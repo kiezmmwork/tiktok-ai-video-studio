@@ -1,0 +1,100 @@
+{
+  "id": "general-tips-template",
+  "title": "3 Nguyên Tắc Quản Lý Vốn Cho Người Mới",
+  "channelHandle": "@kenhtrading.ai",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "voice": {
+    "provider": "edge-tts",
+    "voiceId": "vi-VN-HoaiMyNeural",
+    "rate": "+14%"
+  },
+  "bgm": {
+    "file": "audio/bgm_inspire.wav",
+    "volume": 0.14
+  },
+  "scenes": [
+    {
+      "id": "01_hook",
+      "titleLines": ["3 NGUYÊN TẮC", "KHÔNG CHÁY TÀI KHOẢN"],
+      "hookTitleStyle": true,
+      "mood": "navy",
+      "transitionIn": "none",
+      "narration": "Chín mươi phần trăm người mới cháy tài khoản không phải vì sai phương pháp, mà vì thiếu ba nguyên tắc quản lý vốn này.",
+      "highlightWords": ["cháy tài khoản", "ba nguyên tắc", "quản lý vốn"],
+      "callout": {
+        "text": "LƯU LẠI NGAY",
+        "variant": "gold",
+        "position": "top",
+        "delaySec": 2.0,
+        "confetti": true
+      },
+      "visual": {
+        "kind": "concept_cards",
+        "cards": [
+          {
+            "icon": "1%",
+            "title": "Rủi ro tối đa 1–2% mỗi lệnh",
+            "subtitle": "Thua 5 lệnh liên tiếp vẫn còn hơn 90% vốn",
+            "accent": "gold"
+          },
+          {
+            "icon": "SL",
+            "title": "Luôn đặt Stop Loss trước khi vào",
+            "subtitle": "Không bao giờ gồng lỗ theo cảm tính",
+            "accent": "red"
+          },
+          {
+            "icon": "1:2",
+            "title": "Tỷ lệ R:R tối thiểu 1 ăn 2",
+            "subtitle": "Chỉ cần thắng 40% số lệnh vẫn có lãi đều",
+            "accent": "green"
+          }
+        ]
+      },
+      "sfx": [
+        { "type": "confetti", "atSec": 2.0, "volume": 0.7 }
+      ]
+    },
+    {
+      "id": "02_warning_cta",
+      "stepBadge": "LƯU Ý",
+      "stepBadgeVariant": "red",
+      "titleLines": ["ĐỪNG ALL-IN THEO CẢM XÚC"],
+      "mood": "warning",
+      "transitionIn": "whip_left",
+      "narration": "Hãy ghi nhớ kỷ luật quan trọng hơn kèo đẹp. Theo dõi kênh để nhận bảng tính quản lý vốn miễn phí ở video sau nhé.",
+      "highlightWords": ["kỷ luật", "miễn phí", "video sau"],
+      "disclaimer": "Nội dung chia sẻ kiến thức, không phải lời khuyên đầu tư",
+      "endCard": {
+        "eyebrow": "VIDEO SAU",
+        "title": "BẢNG TÍNH QUẢN LÝ VỐN",
+        "ctaText": "Theo dõi @kenhtrading.ai",
+        "appearAtSec": 2.8,
+        "confetti": true
+      },
+      "visual": {
+        "kind": "concept_cards",
+        "cards": [
+          {
+            "icon": "!",
+            "title": "Tuyệt đối không gấp thếp",
+            "subtitle": "Một chuỗi thua dài sẽ xóa sạch công sức cả tháng",
+            "accent": "red"
+          },
+          {
+            "icon": "✓",
+            "title": "Ghi nhật ký giao dịch mỗi ngày",
+            "subtitle": "Tối ưu điểm vào và kiểm soát tâm lý",
+            "accent": "green"
+          }
+        ]
+      },
+      "sfx": [
+        { "type": "whoosh", "atSec": 0.0, "volume": 0.65 },
+        { "type": "confetti", "atSec": 2.85, "volume": 0.75 }
+      ]
+    }
+  ]
+}

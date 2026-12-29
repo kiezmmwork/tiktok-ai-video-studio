@@ -1,0 +1,14 @@
+node_modules/
+out/*.mp4
+out/*.html
+public/audio/bgm_inspire.wav
+public/audio/sfx/*.wav
+public/audio/scenes/
+src/generated/active-project.json
+skill-bundle/
+*.log
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+venv/
