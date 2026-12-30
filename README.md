@@ -24,7 +24,7 @@ Hệ thống tự động hóa hoàn toàn việc sản xuất video dọc **9:1
 ### Cách 1: Dùng trực tiếp trong Claude Code (Khuyên dùng)
 
 ```bash
-git clone <URL_REPO_CUA_BAN> ai-video-studio
+git clone https://github.com/kiezmmwork/tiktok-ai-video-studio.git ai-video-studio
 cd ai-video-studio
 
 # 1. Cài đặt công cụ nền (macOS: brew install ffmpeg | Ubuntu: sudo apt-get install -y ffmpeg)
