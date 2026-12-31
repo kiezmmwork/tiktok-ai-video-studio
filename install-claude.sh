@@ -6,14 +6,21 @@ CLAUDE_DIR="${HOME}/.claude"
 
 mkdir -p "${CLAUDE_DIR}/skills" "${CLAUDE_DIR}/commands"
 
-rm -rf "${CLAUDE_DIR}/skills/tiktok-ai-video-studio"
-cp -r "${ROOT_DIR}/.claude/skills/tiktok-ai-video-studio" "${CLAUDE_DIR}/skills/tiktok-ai-video-studio"
-cp "${ROOT_DIR}/.claude/commands/make-video.md" "${CLAUDE_DIR}/commands/make-video.md"
+for skill in tiktok-script-research tiktok-ai-video-studio; do
+  rm -rf "${CLAUDE_DIR}/skills/${skill}"
+  cp -r "${ROOT_DIR}/.claude/skills/${skill}" "${CLAUDE_DIR}/skills/${skill}"
+  echo "Installed Claude skill -> ${CLAUDE_DIR}/skills/${skill}"
+done
 
-echo "Installed Claude skill -> ${CLAUDE_DIR}/skills/tiktok-ai-video-studio"
-echo "Installed slash command -> ${CLAUDE_DIR}/commands/make-video.md (/make-video)"
+for cmd in research-script.md make-video.md; do
+  cp "${ROOT_DIR}/.claude/commands/${cmd}" "${CLAUDE_DIR}/commands/${cmd}"
+  echo "Installed slash command -> ${CLAUDE_DIR}/commands/${cmd}"
+done
+
 echo ""
 echo "Next steps:"
 echo "  1. Ensure ffmpeg, Node.js 20+, and Python 3.10+ are installed."
-echo "  2. Run: python3 -m pip install edge-tts numpy scipy faster-whisper"
-echo "  3. In Claude Code, run: /make-video <chủ đề video của bạn>"
+echo "  2. Run: python3 -m pip install edge-tts numpy scipy faster-whisper yt-dlp"
+echo "  3. In Claude Code:"
+echo "     - Stage 0 (Research & Script): /research-script <chủ đề hoặc link TikTok tham khảo>"
+echo "     - Stage 1-5 (Render Video):    /make-video projects/<slug>.json [--voice recording.m4a]"

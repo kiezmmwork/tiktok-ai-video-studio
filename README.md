@@ -28,17 +28,24 @@ git clone https://github.com/kiezmmwork/tiktok-ai-video-studio.git ai-video-stud
 cd ai-video-studio
 
 # 1. Cài đặt công cụ nền (macOS: brew install ffmpeg | Ubuntu: sudo apt-get install -y ffmpeg)
-python3 -m pip install edge-tts numpy scipy faster-whisper
+python3 -m pip install edge-tts numpy scipy faster-whisper yt-dlp
 npm install
 
 # 2. Mở Claude Code ngay trong thư mục dự án
 claude
 ```
 
-Trong Claude Code, skill `.claude/skills/tiktok-ai-video-studio`, hướng dẫn `CLAUDE.md` và lệnh `/make-video` sẽ **tự động được nạp**. Bạn chỉ cần gõ:
+Trong Claude Code, cả 2 skill (**`tiktok-script-research`** + **`tiktok-ai-video-studio`**) và 2 lệnh **`/research-script`** + **`/make-video`** sẽ tự động nạp:
 
 ```text
-/make-video Hướng dẫn cài chỉ báo SuperTrend trên TradingView điện thoại, tác giả KivancOzbilgic, kênh @tenkenhcuaban
+# Giai đoạn 0 (Tiền kỳ): Nghiên cứu chủ đề / bóc tách link đối thủ -> viết kịch bản -> QC -> xuất JSON & phiếu thu âm
+/research-script Hướng dẫn cài chỉ báo SuperTrend trên TradingView điện thoại --handle @tenkenhcuaban
+
+# Hoặc bóc tách 1 link TikTok đối thủ để học cấu trúc & viết lại bản hay hơn:
+/research-script https://vt.tiktok.com/... --handle @tenkenhcuaban
+
+# Giai đoạn 1-5 (Sản xuất): Chuyển thẳng projects/<slug>.json thành video MP4 1080x1920 + trình phát HTML5
+/make-video projects/supertrend-ep1.json --voice /duong/dan/ghi_am.m4a
 ```
 
 ### Cách 2: Cài Global cho Claude Code (Dùng được ở mọi thư mục)
@@ -46,13 +53,14 @@ Trong Claude Code, skill `.claude/skills/tiktok-ai-video-studio`, hướng dẫn
 ```bash
 bash install-claude.sh
 ```
-Lệnh này tự động sao chép skill vào `~/.claude/skills/tiktok-ai-video-studio` và lệnh `/make-video` vào `~/.claude/commands/make-video.md`.
+Lệnh này tự động sao chép cả 2 skill vào `~/.claude/skills/` và 2 lệnh `/research-script`, `/make-video` vào `~/.claude/commands/`.
 
 ### Cách 3: Dùng trên Claude.ai / Claude Desktop (Upload file `.zip`)
 
-1. Tải sẵn tệp **`dist/tiktok-ai-video-studio-claude.zip`** trong repo này.
-2. Vào **Claude.ai** hoặc **Claude Desktop** → **Settings → Capabilities → Skills → Upload skill** → chọn file `tiktok-ai-video-studio-claude.zip`.
-3. Bắt đầu chat và gọi *"Dùng skill `tiktok-ai-video-studio`..."*.
+1. Tải sẵn 2 tệp trong thư mục `dist/`:
+   - `dist/tiktok-script-research-claude.zip` (Tiền kỳ: nghiên cứu, bóc băng đối thủ, viết & QC kịch bản)
+   - `dist/tiktok-ai-video-studio-claude.zip` (Sản xuất: giọng đọc/Whisper, Remotion render MP4 & HTML5 player)
+2. Vào **Claude.ai** hoặc **Claude Desktop** → **Settings → Capabilities → Skills → Upload skill** để tải lên.
 
 ---
 

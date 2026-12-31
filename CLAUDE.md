@@ -4,6 +4,14 @@ This repository is an automated **9:16 (`1080×1920`, 30fps, H.264)** TikTok/Ree
 
 ## Key Commands
 
+- **Stage 0A — Deconstruct competitor TikTok/Shorts video (download + Whisper transcript + pacing)**:
+  ```bash
+  python3 scripts/analyze_reference.py "<tiktok_url_or_mp4>"
+  ```
+- **Stage 0C — Automated Script QC Gate + Export 1-take recording sheet**:
+  ```bash
+  python3 scripts/validate_script.py projects/<slug>.json
+  ```
 - **Generate copyright-free SFX & BGM** (runs automatically if missing):
   ```bash
   python3 scripts/generate_sfx_and_bgm.py

@@ -6,6 +6,7 @@ public/audio/sfx/*.wav
 public/audio/scenes/
 src/generated/active-project.json
 skill-bundle/
+research/_tmp/
 *.log
 .DS_Store
 __pycache__/
