@@ -371,15 +371,112 @@ def build_custom_audio_project(project: dict, custom_audio_path: Path, scene_aud
     return total_ms
 
 
-async def build_project(project_json_path: Path, voice_override: Path | None = None):
+VIENEU_HOME = Path(os.environ.get("VIENEU_HOME", Path.home() / ".tiktok-voice-bank"))
+VIENEU_BIN = VIENEU_HOME / "bin" / "vieneu"
+
+
+def synthesize_scene_vieneu(
+    text: str,
+    voice_id: str,
+    out_wav: Path,
+    model: str = "q8",
+    speed: float = 1.12,
+    style: str = "auto",
+):
+    if not VIENEU_BIN.exists():
+        raise FileNotFoundError(
+            f"VieNeu binary not found at {VIENEU_BIN}. Install with: bash scripts/setup_vieneu.sh"
+        )
+    env = os.environ.copy()
+    env["VIENEU_HOME"] = str(VIENEU_HOME)
+    env["VIENEU_MODEL"] = model
+    cmd = [
+        str(VIENEU_BIN),
+        "speak",
+        "--model",
+        model,
+        "-v",
+        voice_id,
+        "--speed",
+        f"{max(0.6, min(1.8, speed)):.2f}",
+        "--style",
+        style,
+        "--clone-candidates",
+        "1",
+        "-t",
+        text,
+        "-o",
+        str(out_wav),
+    ]
+    subprocess.run(cmd, env=env, check=True, stdout=subprocess.DEVNULL)
+
+
+def trim_wav_to_mp3(raw_wav: Path, clean_mp3: Path, pad_tail_ms: int = 130):
+    """Trim leading/trailing silence from 48kHz VieNeu WAV and export crisp 192k MP3."""
+    pad_sec = pad_tail_ms / 1000.0
+    af = (
+        "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-45dB,"
+        "areverse,"
+        "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-45dB,"
+        "areverse,"
+        f"apad=pad_dur={pad_sec:.3f}"
+    )
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-loglevel",
+            "error",
+            "-i",
+            str(raw_wav),
+            "-af",
+            af,
+            "-c:a",
+            "libmp3lame",
+            "-b:a",
+            "192k",
+            str(clean_mp3),
+        ],
+        check=True,
+    )
+
+
+async def build_project(
+    project_json_path: Path,
+    voice_override: Path | None = None,
+    voice_profile_override: str | None = None,
+    provider_override: str | None = None,
+):
     with open(project_json_path, "r", encoding="utf-8") as f:
         project = json.load(f)
 
     proj_id = project["id"]
-    voice_cfg = project.get("voice", {})
-    provider = voice_cfg.get("provider", "edge-tts")
-    voice_id = voice_cfg.get("voiceId", "vi-VN-HoaiMyNeural")
+    voice_cfg = project.setdefault("voice", {})
+    if provider_override:
+        voice_cfg["provider"] = provider_override
+    if voice_profile_override:
+        voice_cfg["voiceId"] = voice_profile_override
+        if not provider_override:
+            voice_cfg["provider"] = "vieneu-rust"
+
+    provider = voice_cfg.get("provider", "vieneu-rust")
+    voice_id = voice_cfg.get("voiceId", "truc_ly" if provider == "vieneu-rust" else "vi-VN-HoaiMyNeural")
+    vieneu_model = voice_cfg.get("vieneuModel", os.environ.get("VIENEU_MODEL", "q8"))
+    vieneu_speed = float(voice_cfg.get("speed", 1.12))
+    vieneu_style = voice_cfg.get("style", "auto")
     tempo = parse_rate_to_tempo(voice_cfg.get("rate", "+14%"))
+
+    # Auto-fallback if VieNeu binary is not yet installed
+    if provider == "vieneu-rust" and not VIENEU_BIN.exists():
+        print(
+            f"⚠ VieNeu binary not installed at {VIENEU_BIN} (run 'bash scripts/setup_vieneu.sh' for offline 48kHz + cloning)."
+        )
+        print("  -> Falling back automatically to Edge-TTS...")
+        provider = "edge-tts"
+        voice_cfg["provider"] = "edge-tts"
+        if not voice_id.startswith("vi-VN-") and not voice_id.startswith("en-"):
+            voice_id = "vi-VN-HoaiMyNeural"
+            voice_cfg["voiceId"] = voice_id
 
     scene_audio_dir = ROOT / "public" / "audio" / "scenes" / proj_id
     scene_audio_dir.mkdir(parents=True, exist_ok=True)
@@ -391,8 +488,8 @@ async def build_project(project_json_path: Path, voice_override: Path | None = N
     if custom_audio is not None:
         if not custom_audio.exists():
             raise FileNotFoundError(f"Custom voice file not found: {custom_audio}")
-        project.setdefault("voice", {})["provider"] = "custom-audio"
-        project["voice"]["customAudioPath"] = str(custom_audio)
+        voice_cfg["provider"] = "custom-audio"
+        voice_cfg["customAudioPath"] = str(custom_audio)
         total_ms = build_custom_audio_project(project, custom_audio, scene_audio_dir)
     else:
         total_ms = 0
@@ -400,31 +497,56 @@ async def build_project(project_json_path: Path, voice_override: Path | None = N
             sid = scene["id"]
             narration = scene["narration"].strip()
             raw_mp3 = scene_audio_dir / f"{sid}_raw.mp3"
+            raw_wav = scene_audio_dir / f"{sid}_raw.wav"
             clean_mp3 = scene_audio_dir / f"{sid}.mp3"
+            pad_tail = 550 if idx == len(project["scenes"]) - 1 else 130
+            wb: list[dict] = []
 
             if scene.get("customAudioFile"):
-                # Per-scene custom real voice recording
                 src_audio = Path(scene["customAudioFile"]).expanduser().resolve()
                 m_wav = scene_audio_dir / f"{sid}_m.wav"
                 w_wav = scene_audio_dir / f"{sid}_16k.wav"
                 master_voice_audio(src_audio, m_wav, w_wav, enhance=voice_cfg.get("enhanceAudio", True))
                 wb = transcribe_words(w_wav, initial_prompt=narration, model_size=voice_cfg.get("whisperModel", "small"))
-                pad_tail = 550 if idx == len(project["scenes"]) - 1 else 130
                 slice_scene_audio(m_wav, clean_mp3, 0, probe_duration_ms(m_wav), pad_tail_ms=pad_tail)
                 m_wav.unlink(missing_ok=True)
                 w_wav.unlink(missing_ok=True)
-            else:
-                if provider != "edge-tts":
-                    raise NotImplementedError(
-                        f"Provider '{provider}' hook is ready — configure API key or switch to 'edge-tts' / 'custom-audio'."
-                    )
+            elif provider == "vieneu-rust":
+                # VieNeu has built-in sea_g2p for Vietnamese+English; honor explicit scene.ttsText if provided
+                tts_input = scene.get("ttsText") or narration
+                print(f"[{idx+1}/{len(project['scenes'])}] VIENEU-48k ({voice_id}): {sid} -> {tts_input[:55]}...")
+                synthesize_scene_vieneu(
+                    tts_input,
+                    voice_id=voice_id,
+                    out_wav=raw_wav,
+                    model=vieneu_model,
+                    speed=vieneu_speed,
+                    style=vieneu_style,
+                )
+                trim_wav_to_mp3(raw_wav, clean_mp3, pad_tail_ms=pad_tail)
+                raw_wav.unlink(missing_ok=True)
+            elif provider == "edge-tts":
                 tts_input = scene.get("ttsText") or apply_vietnamese_phonetics(narration)
-                print(f"[{idx+1}/{len(project['scenes'])}] TTS ({voice_id}): {sid} -> {tts_input[:55]}...")
-                wb = await synthesize_scene_edge_tts(tts_input, voice_id, raw_mp3)
-
-                pad_tail = 550 if idx == len(project["scenes"]) - 1 else 130
-                trim_silence(raw_mp3, clean_mp3, tempo=tempo, pad_tail_ms=pad_tail)
-                raw_mp3.unlink(missing_ok=True)
+                print(f"[{idx+1}/{len(project['scenes'])}] EDGE-TTS ({voice_id}): {sid} -> {tts_input[:55]}...")
+                try:
+                    wb = await synthesize_scene_edge_tts(tts_input, voice_id, raw_mp3)
+                    trim_silence(raw_mp3, clean_mp3, tempo=tempo, pad_tail_ms=pad_tail)
+                    raw_mp3.unlink(missing_ok=True)
+                except Exception as edge_err:
+                    if VIENEU_BIN.exists():
+                        print(f"  ⚠ Edge-TTS blocked/failed ({edge_err}) -> falling back to offline VieNeu-TTS-Rust (truc_ly)!")
+                        fallback_vid = "hai_dang" if "NamMinh" in voice_id else "truc_ly"
+                        synthesize_scene_vieneu(narration, fallback_vid, raw_wav, model=vieneu_model, speed=vieneu_speed)
+                        trim_wav_to_mp3(raw_wav, clean_mp3, pad_tail_ms=pad_tail)
+                        raw_wav.unlink(missing_ok=True)
+                        voice_cfg["provider"] = "vieneu-rust"
+                        voice_cfg["voiceId"] = fallback_vid
+                    else:
+                        raise
+            else:
+                raise NotImplementedError(
+                    f"Provider '{provider}' not configured. Use 'vieneu-rust', 'custom-audio', or 'edge-tts'."
+                )
 
             dur_ms = probe_duration_ms(clean_mp3)
             chunks = split_into_subtitle_chunks(
@@ -445,7 +567,7 @@ async def build_project(project_json_path: Path, voice_override: Path | None = N
             scene["subtitles"] = subtitles
             clamp_scene_cues_to_duration(scene, dur_ms)
             total_ms += dur_ms
-            print(f"    -> {dur_ms/1000:.2f}s | {len(subtitles)} subtitle pills | {len(wb)} word bounds")
+            print(f"    -> {dur_ms/1000:.2f}s | {len(subtitles)} subtitle pills")
 
     out_path = ROOT / "src" / "generated" / "active-project.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -457,12 +579,32 @@ async def build_project(project_json_path: Path, voice_override: Path | None = N
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Usage: python3 scripts/build_audio.py projects/<name>.json [--voice /path/to/recording.m4a]")
+        print(
+            "Usage: python3 scripts/build_audio.py projects/<name>.json "
+            "[--voice /path/to/recording.m4a] [--voice-profile <vieneu_id>] [--provider vieneu-rust|edge-tts]"
+        )
         sys.exit(1)
     proj_path = Path(sys.argv[1]).resolve()
     voice_arg = None
+    profile_arg = None
+    provider_arg = None
     if "--voice" in sys.argv:
-        v_idx = sys.argv.index("--voice")
-        if v_idx + 1 < len(sys.argv):
-            voice_arg = Path(sys.argv[v_idx + 1]).expanduser().resolve()
-    asyncio.run(build_project(proj_path, voice_override=voice_arg))
+        i = sys.argv.index("--voice")
+        if i + 1 < len(sys.argv):
+            voice_arg = Path(sys.argv[i + 1]).expanduser().resolve()
+    if "--voice-profile" in sys.argv:
+        i = sys.argv.index("--voice-profile")
+        if i + 1 < len(sys.argv):
+            profile_arg = sys.argv[i + 1]
+    if "--provider" in sys.argv:
+        i = sys.argv.index("--provider")
+        if i + 1 < len(sys.argv):
+            provider_arg = sys.argv[i + 1]
+    asyncio.run(
+        build_project(
+            proj_path,
+            voice_override=voice_arg,
+            voice_profile_override=profile_arg,
+            provider_override=provider_arg,
+        )
+    )

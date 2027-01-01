@@ -11,9 +11,12 @@ Hệ thống tự động hóa hoàn toàn việc sản xuất video dọc **9:1
 - **Giao diện Vector 100% sắc nét (Remotion + React):**
   - 4 scene chuyên biệt cho hướng dẫn **TradingView trên điện thoại** (`tv_chart_pan`, `tv_indicator_search`, `tv_search_results`, `tv_indicator_settings`) — nến động, zoom spotlight nút `Indicators` / `Unnamed Save`, gõ tìm kiếm, khung đỏ cảnh báo trùng tên, spotlight xanh lá chọn tác giả, bảng cài đặt vector, hiệu ứng rung/chớp cảnh báo và End Card pháo giấy.
   - 2 scene mở rộng cho **mọi ngách nội dung khác**: `screenshot_spotlight` (zoom + khoanh sáng ảnh chụp màn hình bất kỳ app/website nào) và `concept_cards` (video kiến thức, mẹo vặt, checklist, so sánh).
-- **2 Chế Độ Giọng Đọc Miễn Phí 100%:**
-  1. **Giọng thu âm thật (Auto-Sync bằng `faster-whisper`):** Bạn chỉ cần đọc 1 lượt ~35 giây trên điện thoại (`.m4a`, `.mp3`, `.wav`, `.mp4`), hệ thống tự lọc tạp âm, chuẩn hóa âm thanh phòng thu (`EQ + Compressor + Loudnorm`), tự tách chuẩn ranh giới từng cảnh và khớp phụ đề.
-  2. **Giọng AI tiếng Việt (`edge-tts`):** Miễn phí không cần API key (`vi-VN-HoaiMyNeural` nữ / `vi-VN-NamMinhNeural` nam), tự cắt khoảng lặng, tự phiên âm thuật ngữ tiếng Anh (*TradingView, UT Bot, QuantNomad...*) trong khi phụ đề vẫn giữ đúng chính tả.
+- **3 Chế Độ Giọng Đọc Miễn Phí 100% (Không Bao Giờ Bị Chặn Mạng):**
+  1. **VieNeu-TTS-Rust Offline 48 kHz (MẶC ĐỊNH — Apache 2.0, chạy CPU ~20s/video):**
+     - **33 giọng AI 3 miền** (21 Bắc, 2 Trung, 10 Nam — đủ Nam/Nữ, tự đọc chuẩn số & từ Anh–Việt).
+     - **Clone & Lưu Giọng Vĩnh Viễn (`~/.tiktok-voice-bank/voices/<id>.json`):** Chỉ cần 3.5–5 giây mẫu giọng rõ → lưu thành profile **~17 KB** kèm điểm **SECS** → tái sử dụng mãi mãi cho 100 video chỉ với `--voice-profile <id>` (có lệnh `export`/`import` mang sang máy khác!).
+  2. **Giọng thu âm thật (Auto-Sync bằng `faster-whisper`):** Bạn chỉ cần đọc 1 lượt ~35 giây trên điện thoại (`.m4a`, `.mp3`, `.wav`, `.mp4`), hệ thống tự lọc tạp âm, chuẩn hóa phòng thu (`EQ + Compressor + Loudnorm`), tự tách chuẩn từng cảnh và khớp phụ đề.
+  3. **Edge-TTS Online (Dự phòng tự động):** Tự dự phòng hai chiều khi chưa cài VieNeu hoặc khi làm video tiếng Anh thuần.
 - **Âm Thanh Không Bản Quyền:** Tự tổng hợp 7 hiệu ứng SFX (`whoosh`, `pop`, `confetti`, `typing`, `alert`, `impact`, `click`) và nhạc nền instrumental lặp mượt.
 - **Trình Phát HTML5 Tự Chứa:** Xuất file `.html` mở xem trực tiếp có tiếng, nhảy nhanh từng phân cảnh và nút tải MP4.
 
@@ -27,9 +30,11 @@ Hệ thống tự động hóa hoàn toàn việc sản xuất video dọc **9:1
 git clone https://github.com/kiezmmwork/tiktok-ai-video-studio.git ai-video-studio
 cd ai-video-studio
 
-# 1. Cài đặt công cụ nền (macOS: brew install ffmpeg | Ubuntu: sudo apt-get install -y ffmpeg)
+# 1. Cài công cụ nền + Kho Giọng Offline 48kHz VieNeu-TTS-Rust (Q8 186 MB + bộ clone giọng)
 python3 -m pip install edge-tts numpy scipy faster-whisper yt-dlp
 npm install
+bash scripts/setup_vieneu.sh q8
+bash install-claude.sh
 
 # 2. Mở Claude Code ngay trong thư mục dự án
 claude

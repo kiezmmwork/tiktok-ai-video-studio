@@ -37,10 +37,16 @@ Whenever a user triggers `tiktok-script-research` or `tiktok-ai-video-studio` (o
 - **B.** Người đã có kinh nghiệm — đi thẳng thông số kỹ thuật, sắc gọn, giọng chuyên gia
 - **C.** Đánh thẳng nỗi đau / Cảnh báo mạnh — Hook gây tò mò & ngắt nhịp cao (High-Retention)
 
-### Q4. Chế độ giọng đọc cho video này?
-- **A. (Khuyên dùng)** **Giọng thu âm thật của bạn** — AI viết sẵn kịch bản ~8 câu (35s) để bạn đọc 1 lượt rồi gửi file `.m4a/.mp3`, hệ thống tự lọc ồn & ghép khớp từng cảnh bằng `faster-whisper`
-- **B.** **Giọng AI nữ miền Bắc miễn phí** (`Edge-TTS vi-VN-HoaiMyNeural`, nhịp `+14%`) — tự chạy 1 chạm ra MP4 ngay
-- **C.** **Giọng AI nam miễn phí** (`Edge-TTS vi-VN-NamMinhNeural`, nhịp `+14%`) — tự chạy 1 chạm ra MP4 ngay
+### Q4. Chọn Giọng Đọc & Kho Giọng (Offline 48 kHz — Không Bao Giờ Bị Chặn Mạng)?
+*(Before asking Q4, run `python3 scripts/voice_bank.py suggest` if installed so you can show the user's real saved cloned voices right inside Option A!)*
+- **A. (Khuyên dùng nếu đã có)** **Dùng giọng đã clone lưu sẵn trong Kho Giọng** (`~/.tiktok-voice-bank/voices/<id>.json` — tái sử dụng mãi mãi, ~2s/cảnh trên CPU)
+- **B. (Khuyên dùng nếu làm lần đầu)** **Chọn từ 33 giọng AI 48 kHz Offline 3 miền (`VieNeu-TTS-Rust`)** — tự chọn Nam/Nữ theo vùng miền:
+  - *Bắc:* Nữ `truc_ly` (tự nhiên), `mai_anh` (tin tức) · Nam `hai_dang`, `thien_minh` (kể chuyện)
+  - *Nam:* Nữ `thuy_dung`, `kim_oanh` · Nam `gia_huy`, `minh_triet`
+  - *Trung:* Nam `quang_son` · Nữ `ngoc_tran`
+- **C.** **Clone & Lưu một giọng mới vĩnh viễn vào Kho Giọng** — bạn gửi 1 file audio/video (3.5–5 giây giọng rõ của bạn hoặc giọng được cấp phép) → tự chấm điểm **SECS** → lưu lại thành file ~17 KB để dùng đi dùng lại cho mọi video sau
+- **D.** **Ghép trực tiếp file thu âm thật của bạn** (đọc 1 lượt ~35s → `faster-whisper` tự cắt khớp từng cảnh)
+- **E.** **Edge-TTS Online** (dùng khi làm video **tiếng Anh thuần** hoặc chưa tải model VieNeu offline)
 
 ### Q5. Tài sản minh họa, Kênh CTA (`@handle`) & Tuân thủ chính sách?
 - **A. (Khuyên dùng)** Dùng biểu đồ vàng `XAUUSD` (khung `5m`) + Tự bật dòng miễn trừ trách nhiệm (*"Nội dung hướng dẫn, không phải lời khuyên đầu tư"*) + Nhập `@handle` kênh của bạn

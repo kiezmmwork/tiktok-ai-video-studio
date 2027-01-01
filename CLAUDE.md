@@ -19,17 +19,24 @@ This repository is an automated **9:16 (`1080×1920`, 30fps, H.264)** TikTok/Ree
   ```bash
   python3 scripts/validate_script.py projects/<slug>.json
   ```
+- **Voice Bank (Offline 48 kHz VieNeu-TTS-Rust — DEFAULT, zero cloud blocking)**:
+  ```bash
+  bash scripts/setup_vieneu.sh q8                                              # 1-time install (~186 MB Q8 GGUF + clone encoder)
+  python3 scripts/voice_bank.py suggest                                        # List saved clones + 33 3-region presets
+  python3 scripts/voice_bank.py clone --ref sample.m4a --id my_voice --name "Giọng Kênh"
+  python3 scripts/voice_bank.py export --id my_voice --out my_voice.zip        # Backup / transfer across machines
+  ```
 - **Generate copyright-free SFX & BGM** (runs automatically if missing):
   ```bash
   python3 scripts/generate_sfx_and_bgm.py
   ```
-- **End-to-end build with AI Voice (Edge-TTS)**:
+- **End-to-end build with Offline VieNeu Voice (33 presets or saved cloned profile)**:
   ```bash
-  bash scripts/produce.sh projects/<slug>.json out/<slug>.mp4
+  bash scripts/produce.sh projects/<slug>.json out/<slug>.mp4 --voice-profile <voice_id>
   ```
 - **End-to-end build with Real User Voice (1-take recording auto-synced via Whisper)**:
   ```bash
-  bash scripts/produce.sh projects/<slug>.json out/<slug>.mp4 /path/to/recording.m4a
+  bash scripts/produce.sh projects/<slug>.json out/<slug>.mp4 --voice /path/to/recording.m4a
   ```
 - **Build self-contained HTML5 preview player** (with chapter jump & MP4 download):
   ```bash

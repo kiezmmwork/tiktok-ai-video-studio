@@ -199,20 +199,28 @@ export const VideoProjectSchema = z.object({
   voice: z
     .object({
       provider: z
-        .enum(["edge-tts", "custom-audio", "elevenlabs", "gemini"])
-        .default("edge-tts"),
-      voiceId: z.string().default("vi-VN-HoaiMyNeural"),
+        .enum(["vieneu-rust", "edge-tts", "custom-audio", "elevenlabs", "gemini"])
+        .default("vieneu-rust"),
+      voiceId: z.string().default("truc_ly"),
+      vieneuModel: z.string().default("q8"),
+      speed: z.number().default(1.12),
+      style: z
+        .enum(["auto", "tu_nhien", "tin_tuc", "doc_truyen"])
+        .default("auto"),
       rate: z.string().default("+14%"),
-      pitch: z.string().default("+2Hz"),
+      pitch: z.string().default("+0Hz"),
       customAudioPath: z.string().optional(),
       whisperModel: z.string().default("small"),
       enhanceAudio: z.boolean().default(true),
     })
     .default({
-      provider: "edge-tts",
-      voiceId: "vi-VN-HoaiMyNeural",
+      provider: "vieneu-rust",
+      voiceId: "truc_ly",
+      vieneuModel: "q8",
+      speed: 1.12,
+      style: "auto",
       rate: "+14%",
-      pitch: "+2Hz",
+      pitch: "+0Hz",
       whisperModel: "small",
       enhanceAudio: true,
     }),

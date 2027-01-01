@@ -158,11 +158,13 @@ def build_player(mp4_path: Path, project_json: Path, out_html: Path):
         cursor_sec += (sc.get("durationMs", 3500)) / 1000.0
 
     voice_cfg = project.get("voice", {})
-    voice_label = (
-        "Giọng thu âm thật (Whisper Auto-Sync)"
-        if voice_cfg.get("provider") == "custom-audio"
-        else f"Edge-TTS ({voice_cfg.get('voiceId', 'vi-VN-HoaiMyNeural')})"
-    )
+    prov = voice_cfg.get("provider", "vieneu-rust")
+    if prov == "custom-audio":
+        voice_label = "Giọng thu âm thật (Whisper Auto-Sync)"
+    elif prov == "vieneu-rust":
+        voice_label = f"VieNeu-TTS-Rust 48kHz ({voice_cfg.get('voiceId', 'truc_ly')})"
+    else:
+        voice_label = f"Edge-TTS ({voice_cfg.get('voiceId', 'vi-VN-HoaiMyNeural')})"
 
     html = (
         HTML_TEMPLATE.replace("__TITLE__", project.get("title", "Video Demo"))
