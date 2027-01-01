@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-Automated Script & Project JSON QC Gate (Stage 0C):
-Validates a drafted projects/<slug>.json BEFORE voice synthesis or Remotion rendering:
-  1. Checks total & per-scene word counts and estimated TikTok runtime (~28-45s target).
-  2. Verifies every highlightWord actually appears in its scene's narration.
-  3. Detects English/acronym tokens missing from VI_TTS_PHONETICS (for Edge-TTS mode).
-  4. Checks TikTok financial compliance (flags risky claim phrases & missing disclaimer).
-  5. Validates scene visual kinds, required fields, and exports a clean recording sheet
-     (research/<slug>_recording_sheet.md) ready for 1-take real-voice recording!
+Automated Script QC Gate & 100-Point Viral Rubric Scorer (Stage 0C):
+Validates projects/<slug>.json BEFORE voice synthesis or Remotion rendering and scores
+it out of 100 across 5 criteria (20 pts each):
+  1. Hook & 2s Đầu (0-20)
+  2. Nhịp Giữ Chân & Pattern Interrupt (0-20)
+  3. Giá Trị Thực Tế & Độ Rõ Ràng (0-20)
+  4. CTA & Vòng Lặp Mở Open Loop (0-20)
+  5. An Toàn Chính Sách TikTok & Kỹ Thuật TTS (0-20)
+Also exports a 1-take recording sheet to research/<slug>_recording_sheet.md.
 """
 import json
 import re
@@ -37,6 +38,16 @@ RISKY_TIKTOK_CLAIMS = [
     "x10 tài khoản", "làm giàu nhanh", "bao lãi", "cam kết lợi nhuận",
 ]
 
+FLUFF_OPENERS = [
+    "xin chào các bạn", "chào mừng mọi người", "hello mọi người",
+    "hôm nay mình sẽ giới thiệu", "chào các bạn đã quay trở lại",
+]
+
+HOOK_POWER_WORDS = [
+    "miễn phí", "điện thoại", "đừng", "sai lầm", "bí mật", "90%",
+    "cháy tài khoản", "tại sao", "người mới", "chỉ trong",
+]
+
 COMMON_OK_ASCII = {
     "ok", "video", "app", "ai", "bot", "buy", "sell", "save", "pro",
     "vip", "top", "hot", "free", "link", "bio", "id", "sl", "tp", "rr",
@@ -44,22 +55,20 @@ COMMON_OK_ASCII = {
 
 
 def is_likely_english_term(tok: str, is_sentence_start: bool) -> bool:
-    """Detect English brands, acronyms, or non-Vietnamese orthography without flagging unaccented Vietnamese words."""
     low = tok.lower()
     if low in COMMON_OK_ASCII or len(tok) < 2:
         return False
-    # ALL CAPS acronym (RSI, MACD, EMA, OCO, XAUUSD)
     if tok.isupper() and len(tok) >= 2:
         return True
-    # CamelCase / internal uppercase (TradingView, QuantNomad, SuperTrend, ChatGPT)
     if any(c.isupper() for c in tok[1:]):
         return True
-    # Letters/patterns that never occur in native Vietnamese words
     if re.search(r"[fjwz]", low):
         return True
-    if re.search(r"(sh|ck|oo|ee|tz|str|pl|pr|br|cr|dr|gr|st|sp|sk|xt|rt|rd|nd|ld|nt$|ing$|tion$|ment$|bot$|view$|trade)", low):
+    if re.search(
+        r"(sh|ck|oo|ee|tz|str|pl|pr|br|cr|dr|gr|st|sp|sk|xt|rt|rd|nd|ld|nt$|ing$|tion$|ment$|bot$|view$|trade)",
+        low,
+    ):
         return True
-    # Capitalized proper noun appearing mid-sentence
     if not is_sentence_start and tok[0].isupper():
         return True
     return False
@@ -127,12 +136,19 @@ def validate_project(json_path: Path, write_sheet: bool = True) -> int:
     scenes = project.get("scenes", [])
     if not scenes:
         errors.append("Project has 0 scenes.")
+        print("✗ Project has 0 scenes.")
+        return 1
 
     total_words = 0
     full_text_lower = ""
     has_disclaimer = False
-    has_end_card = False
+    end_card_obj = None
     unmapped_terms: list[str] = []
+    long_scenes = 0
+    scenes_with_good_hl = 0
+    visual_kinds_used = set()
+    has_pattern_interrupt = False
+    step_badge_count = 0
 
     for idx, sc in enumerate(scenes, 1):
         sid = sc.get("id", f"scene_{idx}")
@@ -145,76 +161,156 @@ def validate_project(json_path: Path, write_sheet: bool = True) -> int:
         full_text_lower += " " + narr.lower()
 
         if wc > 36:
-            warnings.append(f"[{sid}] Scene narration is long ({wc} words; recommend <= 32 words for snappy TikTok pacing).")
+            long_scenes += 1
+            warnings.append(f"[{sid}] Scene narration is long ({wc} words; recommend <= 32 words).")
 
         hl = sc.get("highlightWords", [])
+        hl_ok = bool(hl)
         if not hl:
-            warnings.append(f"[{sid}] No highlightWords configured (subtitles will have no gold emphasis).")
+            warnings.append(f"[{sid}] No highlightWords configured.")
         for kw in hl:
             if kw.lower() not in narr.lower():
-                warnings.append(f"[{sid}] highlightWord '{kw}' does not appear verbatim in narration.")
+                hl_ok = False
+                warnings.append(f"[{sid}] highlightWord '{kw}' not found verbatim in narration.")
+        if hl_ok:
+            scenes_with_good_hl += 1
 
         visual = sc.get("visual", {})
         vkind = visual.get("kind")
         if vkind not in VALID_VISUAL_KINDS:
-            errors.append(f"[{sid}] Invalid visual.kind='{vkind}'. Allowed: {sorted(VALID_VISUAL_KINDS)}")
+            errors.append(f"[{sid}] Invalid visual.kind='{vkind}'.")
+        else:
+            visual_kinds_used.add(vkind)
 
         if vkind == "screenshot_spotlight":
             img = visual.get("imageSrc", "")
             if img and not (ROOT / "public" / img).exists():
                 warnings.append(f"[{sid}] Screenshot file not yet present at public/{img}.")
 
+        if sc.get("stepBadge"):
+            step_badge_count += 1
+        if sc.get("mood") == "warning" or any(
+            c.get("type") in ("alert", "impact") for c in sc.get("sfx", [])
+        ):
+            has_pattern_interrupt = True
         if sc.get("disclaimer"):
             has_disclaimer = True
         if sc.get("endCard"):
-            has_end_card = True
+            end_card_obj = sc["endCard"]
 
         for term in find_unmapped_english_terms(narr):
             if term not in unmapped_terms:
                 unmapped_terms.append(term)
 
-    # Global TikTok retention & pacing checks (~4.2 Vietnamese syllables/sec at +14% pace)
     est_sec = round(total_words / 4.2, 1)
-    if total_words < 70:
-        warnings.append(f"Total script is very short ({total_words} words, ~{est_sec}s). Sweet spot is 100-165 words (25-40s).")
-    elif total_words > 180:
-        warnings.append(f"Total script is long ({total_words} words, ~{est_sec}s). Consider tightening to <= 170 words for higher completion rate.")
 
-    if not has_end_card:
-        warnings.append("No endCard (Open Loop CTA) found on final scene — adding one significantly boosts follows.")
-
-    # Finance compliance check
+    # Compliance checks
     is_finance = any(t in full_text_lower for t in FINANCE_TRIGGER_TERMS)
+    risky_hits = [r for r in RISKY_TIKTOK_CLAIMS if r in full_text_lower]
+    for r in risky_hits:
+        errors.append(f"TikTok policy risk: avoid guaranteed-profit phrase '{r}'.")
     if is_finance and not has_disclaimer:
-        warnings.append("Finance/trading topic detected without a compliance disclaimer ('Nội dung hướng dẫn, không phải lời khuyên đầu tư').")
-    for risky in RISKY_TIKTOK_CLAIMS:
-        if risky in full_text_lower:
-            errors.append(f"TikTok policy risk: avoid guaranteed-profit phrase '{risky}'.")
+        warnings.append("Finance/trading topic without compliance disclaimer.")
 
     voice_provider = project.get("voice", {}).get("provider", "edge-tts")
     if voice_provider == "edge-tts" and unmapped_terms:
         warnings.append(
-            f"English/acronym terms without Vietnamese TTS phonetic mapping: {', '.join(unmapped_terms)} "
-            f"(add to VI_TTS_PHONETICS in scripts/build_audio.py or set scene.ttsText for crisp pronunciation)."
+            f"English terms without VI_TTS_PHONETICS mapping: {', '.join(unmapped_terms)}"
         )
 
-    # Print clean QC summary
-    print(f"=== Script QC Report: {json_path.name} ===")
-    print(f"Scenes: {len(scenes)} | Total words: {total_words} | Est. duration: ~{est_sec}s | Voice: {voice_provider}")
-    print(f"End Card CTA: {'YES' if has_end_card else 'NO'} | Finance Disclaimer: {'YES' if has_disclaimer else 'NO'}")
+    # --- 100-Point Rubric Scoring (5 x 20 pts) ---
+    # 1. Hook & 2s Đầu (0-20)
+    first = scenes[0]
+    first_narr = first.get("narration", "").lower()
+    first_wc = len(first_narr.split())
+    s_hook = 0
+    if first.get("hookTitleStyle"):
+        s_hook += 5
+    if 10 <= first_wc <= 30:
+        s_hook += 5
+    elif first_wc > 0:
+        s_hook += 2
+    if not any(first_narr.startswith(f) for f in FLUFF_OPENERS):
+        s_hook += 5
+    if first.get("callout") or any(pw in first_narr for pw in HOOK_POWER_WORDS):
+        s_hook += 5
+
+    # 2. Nhịp Giữ Chân & Pattern Interrupt (0-20)
+    s_pacing = 0
+    if 24.0 <= est_sec <= 44.0:
+        s_pacing += 8
+    elif 15.0 <= est_sec <= 55.0:
+        s_pacing += 4
+    if len(scenes) >= 4 and long_scenes == 0:
+        s_pacing += 6
+    elif len(scenes) >= 2:
+        s_pacing += 3
+    if has_pattern_interrupt:
+        s_pacing += 6
+
+    # 3. Giá Trị Thực Tế & Độ Rõ Ràng (0-20)
+    s_value = 0
+    if step_badge_count >= 2 or any(
+        sc.get("visual", {}).get("kind") == "concept_cards" for sc in scenes
+    ):
+        s_value += 8
+    elif step_badge_count >= 1:
+        s_value += 4
+    if len(visual_kinds_used) >= 2 or len(scenes) >= 4:
+        s_value += 6
+    elif len(visual_kinds_used) == 1:
+        s_value += 3
+    hl_ratio = scenes_with_good_hl / max(1, len(scenes))
+    s_value += int(round(hl_ratio * 6))
+
+    # 4. CTA & Vòng Lặp Mở Open Loop (0-20)
+    s_cta = 0
+    if end_card_obj:
+        s_cta += 8
+        if end_card_obj.get("title") and len(end_card_obj["title"].strip()) >= 6:
+            s_cta += 6
+        if "@" in end_card_obj.get("ctaText", "") or "@" in project.get("channelHandle", ""):
+            s_cta += 6
+
+    # 5. An Toàn Chính Sách TikTok & Kỹ Thuật TTS (0-20)
+    s_safety = 0
+    if not risky_hits:
+        s_safety += 10
+    if (not is_finance) or has_disclaimer:
+        s_safety += 5
+    if voice_provider == "custom-audio" or not unmapped_terms:
+        s_safety += 5
+    elif len(unmapped_terms) <= 2:
+        s_safety += 3
+
+    total_score = s_hook + s_pacing + s_value + s_cta + s_safety
+    grade = (
+        "XUẤT SẮC (Sẵn sàng đăng)"
+        if total_score >= 90 and not errors
+        else "ĐẠT CHUẨN (Sẵn sàng sản xuất)"
+        if total_score >= 80 and not errors
+        else "CẦN TINH CHỈNH THÊM"
+    )
+
+    print(f"=== Script QC & 100-Point Scorecard: {json_path.name} ===")
+    print(f"Scenes: {len(scenes)} | Words: {total_words} | Est. duration: ~{est_sec}s | Voice: {voice_provider}")
+    print("")
+    print(f"  1. Hook & 2 giây đầu                 : {s_hook:>2}/20")
+    print(f"  2. Nhịp giữ chân & Pattern Interrupt : {s_pacing:>2}/20")
+    print(f"  3. Giá trị thực tế & Độ rõ ràng      : {s_value:>2}/20")
+    print(f"  4. CTA & Vòng lặp mở (Open Loop)     : {s_cta:>2}/20")
+    print(f"  5. An toàn chính sách & Kỹ thuật TTS : {s_safety:>2}/20")
+    print("  ---------------------------------------------")
+    print(f"  TỔNG ĐIỂM                            : {total_score:>2}/100  → {grade}")
 
     if errors:
-        print("\n[ERRORS — Fix before render]")
+        print("\n[ERRORS — Bắt buộc sửa trước khi render]")
         for e in errors:
             print(f"  ✗ {e}")
     if warnings:
-        print("\n[WARNINGS — Recommended polish]")
+        print("\n[WARNINGS — Gợi ý tối ưu]")
         for w in warnings:
             print(f"  ! {w}")
-    if not errors and not warnings:
-        print("\n✓ PERFECT SCORE — Ready for production!")
-    elif not errors:
-        print("\n✓ PASSED (0 blocking errors) — Ready for production!")
 
     if write_sheet:
         sheet_path = ROOT / "research" / f"{project.get('id', json_path.stem)}_recording_sheet.md"

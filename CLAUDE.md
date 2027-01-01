@@ -4,11 +4,18 @@ This repository is an automated **9:16 (`1080×1920`, 30fps, H.264)** TikTok/Ree
 
 ## Key Commands
 
-- **Stage 0A — Deconstruct competitor TikTok/Shorts video (download + Whisper transcript + pacing)**:
+- **Stage 0A — Content Bank anti-duplication & pending Open-Loop sequels**:
   ```bash
-  python3 scripts/analyze_reference.py "<tiktok_url_or_mp4>"
+  python3 scripts/content_bank.py check "<topic>"
+  python3 scripts/content_bank.py open-loops
+  python3 scripts/content_bank.py add projects/<slug>.json --status approved --track web_topic
   ```
-- **Stage 0C — Automated Script QC Gate + Export 1-take recording sheet**:
+- **Stage 0A (Track 2) — Deconstruct 1 or batch 5–10 competitor TikTok/Shorts videos**:
+  ```bash
+  python3 scripts/analyze_reference.py "<url1>" ["<url2>" ...]
+  python3 scripts/analyze_reference.py --file research/competitor_links.txt
+  ```
+- **Stage 0C — Automated 100-Point Script QC Gate + Export 1-take recording sheet**:
   ```bash
   python3 scripts/validate_script.py projects/<slug>.json
   ```

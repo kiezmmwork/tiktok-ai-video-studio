@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "slug": "ut-bot-demo",
+      "title": "Hướng dẫn cài chỉ báo UT Bot trên điện thoại",
+      "channelHandle": "@kenhtrading.ai",
+      "track": "web_topic",
+      "status": "produced",
+      "hookUsed": "Nếu như chỉ có điện thoại để giao dịch vàng, bạn vẫn cài được chỉ báo này miễn phí ngay trên TradingView nhé.",
+      "openLoopNext": "SỬA UT BOT BÁO LOẠN",
+      "tags": [
+        "điện thoại",
+        "miễn phí",
+        "TradingView",
+        "đăng nhập",
+        "biểu đồ vàng",
+        "Chỉ báo",
+        "UT Bot",
+        "tìm kiếm",
+        "Khoan hãy bấm vội",
+        "rất nhiều",
+        "trùng tên",
+        "tên tác giả"
+      ],
+      "projectFile": "projects/ut-bot-demo.json",
+      "updatedAt": "2027-01-01T07:05:20Z"
+    }
+  ]
+}

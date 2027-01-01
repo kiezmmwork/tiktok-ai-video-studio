@@ -1,83 +1,79 @@
-# Hướng Dẫn Sử Dụng Skill `tiktok-script-research` (Tiền Kỳ: Nghiên Cứu & Tạo Kịch Bản)
+# Hướng Dẫn Sử Dụng Skill `tiktok-script-research` (Tiền Kỳ 3 Luồng Chuẩn Kiểm Định)
 
-File hướng dẫn này đi kèm trực tiếp trong gói skill **`tiktok-script-research`**, giúp bạn (và Claude / Antigravity) nghiên cứu chủ đề, bóc tách video đối thủ, viết kịch bản 35s chuẩn giữ chân, kiểm định QC và xuất sẵn đầu vào nối thẳng sang skill dựng video **`tiktok-ai-video-studio`**.
+Skill **`tiktok-script-research`** tự động hóa toàn bộ khâu **Nghiên cứu → Xác minh sự thật có nguồn dẫn → Đề xuất 3 Hook → Báo cáo Markdown cho bạn duyệt → Chấm điểm 100 → Xuất `projects/<slug>.json`** nối thẳng vào skill dựng video **`tiktok-ai-video-studio`**.
 
 ---
 
-## 1. Quy Trình 4 Giai Đoạn
+## 1. Tự Động Nhận Diện & Chia 3 Luồng Nghiên Cứu
+
+Bạn chỉ cần đưa đầu vào theo bất kỳ kiểu nào dưới đây — skill sẽ **tự nhận diện đúng luồng**:
+
+| Luồng | Khi bạn đưa đầu vào gì? | Hệ thống tự làm gì? |
+| :--- | :--- | :--- |
+| **Luồng 1: Web / TradingView (`web_topic`)** | 1 từ khóa, ngách, tên chỉ báo hoặc tên app *(vd: "chỉ báo SuperTrend", "cách đặt lệnh OCO Binance")* | Tra cứu Web / TradingView **kèm nguồn dẫn URL thật**, xác minh chính xác tên tác giả, thông số mặc định và lỗi người mới hay gặp (cấm AI bịa đặt) |
+| **Luồng 2: Đối thủ 1 hoặc 5–10 link (`competitor_batch`)** | 1 link hoặc danh sách 5–10 link TikTok/Shorts (hoặc file `links.txt`) | Chạy `scripts/analyze_reference.py` tải & bóc băng toàn bộ, đo tốc độ nói (`từ/giây`), trích Hook 4.5s đầu và lập **Ma trận so sánh đối thủ** (`research/batch_*_matrix.md`) |
+| **Luồng 3: Tài liệu riêng của bạn (`my_docs`)** | File `.md`/`.txt`/`.csv` chứa ghi chú chuyên môn hoặc danh sách chủ đề của bạn | Đọc tài liệu gốc, đối chiếu chống trùng lặp, bổ sung xác minh Web nếu cần và bẻ thành kịch bản/chuỗi series giữ nguyên góc nhìn của bạn |
+
+---
+
+## 2. Quy Trình 5 Bước & 4 Cổng Kiểm Soát Chất Lượng
 
 ```text
-[00. Chủ động hỏi gợi ý chọn nhanh]
+[00. Tự nhận diện Luồng 1 / 2 / 3 + Hỏi gợi ý chọn nhanh nếu thiếu thông tin]
         │
         ▼
-[0A. Nghiên cứu / Bóc băng đối thủ (analyze_reference.py) / Fact-check]
-        │  → research/<slug>_brief.json
-        ▼
-[0B. Viết kịch bản viral 30–38s (Hook → Quick Win → Pattern Interrupt → Solution → Open Loop)]
+[0A. Kiểm tra sổ trùng lặp (content_bank.py) + Nghiên cứu có nguồn dẫn URL]
         │
         ▼
-[0C. Cổng Kiểm định QC tự động (validate_script.py)]
-        │  → Check số từ (~4.2 từ/s), highlight vàng, phiên âm Anh-Việt, luật tài chính TikTok
+[0B. Xuất Báo cáo Research Markdown (research/<slug>_research_report.md)]
+        │  • Bắt buộc có: Nỗi đau + Bảng Fact-Check có URL + 3 PHƯƠNG ÁN HOOK + Tập sau
+        │  ★ DỪNG CHỜ BẠN DUYỆT & CHỌN HOOK 1 / 2 / 3 ★
         ▼
-[0D. Bàn giao đầu vào]
-        ├── projects/<slug>.json                (nối thẳng vào /make-video)
+[0C. Biên dịch projects/<slug>.json + Chấm điểm thang 100 (validate_script.py)]
+        │  • 5 tiêu chí x 20đ (Chuẩn xuất bản >= 80/100 & 0 lỗi chính sách TikTok)
+        │  • Tự ghi vào sổ research/content_bank.json chống trùng lặp về sau
+        ▼
+[0D. Bàn giao sang /make-video]
+        ├── projects/<slug>.json                (nối thẳng vào dựng video)
         └── research/<slug>_recording_sheet.md  (phiếu đọc 1 lượt nếu thu giọng thật)
 ```
 
 ---
 
-## 2. Cơ Chế Chủ Động Hỏi Gợi Ý Chọn Nhanh
+## 3. Thang Điểm Chấm Kịch Bản Tự Động (100 Điểm)
 
-Khi bạn gõ ngắn gọn (ví dụ: `/research-script chủ đề trade vàng`), skill sẽ tự bỏ qua mục bạn đã nêu và **chủ động hỏi chọn nhanh trong 1 lượt duy nhất**:
-
-1. **Nguồn khởi đầu:** `A. Đề xuất 5 ý tưởng mới theo ngách` · `B. Bóc tách 1 link TikTok/Shorts đối thủ` · `C. Lập chuỗi Series 3–5 tập Open Loop` · `D. Fact-check & viết thẳng 1 chủ đề cụ thể`
-2. **Góc đánh Hook (2 giây đầu):** `A. Nỗi đau + Miễn phí điện thoại` · `B. Cảnh báo sai lầm` · `C. Bóc sự thật` · `D. Viết sẵn cả 3 Hook để chọn trước`
-3. **Mục tiêu chuyển đổi (CTA):** `A. Kéo Follow (hẹn tập sau)` · `B. Kéo Comment` · `C. Kéo Lưu video (Save)`
-4. **Độ dài & Nhịp độ:** `A. Chuẩn viral 30–38s (~110–155 từ)` · `B. Siêu ngắn 15–25s` · `C. Chuyên sâu 45–60s`
-5. **Mức độ bàn giao & Kênh (`@handle`):** `A. Xuất trọn bộ JSON + QC + Phiếu thu âm` · `B. Chỉ xuất bản thảo text duyệt lời trước`
-
-> Bạn chỉ cần trả lời gọn kiểu **`1A, 2D, 3A, 4A, 5A, kênh @tenkenh`** hoặc nhắn **`Mặc định`**.
+Mỗi kịch bản trước khi qua khâu render đều được `scripts/validate_script.py` chấm minh bạch:
+1. **Hook & 2 giây đầu (20đ):** Có `hookTitleStyle`, dài gọn 10–30 từ, không mở đầu rườm rà (*"Xin chào các bạn..."*), có từ khóa hút view / callout.
+2. **Nhịp giữ chân & Pattern Interrupt (20đ):** Tổng thời lượng vàng 24–44s, đủ >= 4 cảnh không bị dông dài, có điểm ngắt nhịp cảnh báo (`warning` / `alert` / `impact`).
+3. **Giá trị thực tế & Độ rõ ràng (20đ):** Chia bước rõ ràng (`BƯỚC 1..N` hoặc thẻ `concept_cards`), đa dạng cảnh, từ khóa `highlightWords` khớp 100% lời thoại.
+4. **CTA & Vòng lặp mở Open Loop (20đ):** Có `endCard`, hẹn rõ tiêu đề `VIDEO SAU`, có `@handle` kêu gọi Follow.
+5. **An toàn chính sách TikTok & Kỹ thuật TTS (20đ):** 0 cụm từ cấm (*"chắc thắng 100%"*, *"bao lãi"*...), có dòng miễn trừ trách nhiệm tài chính, không sót từ tiếng Anh chưa có phiên âm TTS.
 
 ---
 
-## 3. Input Cần Chuẩn Bị (Chỉ Cần 1 Trong 4)
+## 4. Mẫu Lệnh & Prompt Dùng Ngay
 
-| Trường hợp | Input bạn cần đưa |
-| :--- | :--- |
-| **Tìm ý tưởng mới** | 1 từ khóa/ngách rộng (vd: *"chỉ báo trade vàng cho người mới"*, *"mẹo AI văn phòng"*) |
-| **Học từ video đối thủ** | 1 link TikTok / YouTube Shorts (hoặc đường dẫn file `.mp4` trên máy) |
-| **Làm chuỗi Series** | Chủ đề lớn + số tập mong muốn (vd: *"lập series 5 tập về chỉ báo xu hướng"*) |
-| **Viết thẳng 1 tập** | Tên chỉ báo/app + `@handle` kênh (thông số/tác giả skill sẽ hỗ trợ kiểm chứng) |
-
----
-
-## 4. Mẫu Prompt Copy-Paste Dùng Ngay
-
-**Mẫu A — Gọi nhanh để skill tự hỏi gợi ý:**
+**Luồng 1 (Chủ đề mới + Fact-check Web/TradingView):**
 ```text
-/research-script chủ đề hướng dẫn chỉ báo giao dịch vàng trên điện thoại
+/research-script chỉ báo SuperTrend giao dịch vàng trên điện thoại --handle @tenkenhcuaban
 ```
 
-**Mẫu B — Bóc tách link video đối thủ & viết lại bản hay hơn:**
+**Luồng 2 (Quét hàng loạt nhiều link TikTok đối thủ):**
 ```text
-/research-script https://vt.tiktok.com/... --handle @tenkenhcuaban
+/research-script phân tích 5 link đối thủ này giúp tôi tìm góc Hook hay nhất:
+https://vt.tiktok.com/...
+https://vt.tiktok.com/...
+```
+*(Hoặc chạy thẳng CLI: `python3 scripts/analyze_reference.py --file research/links.txt`)*
+
+**Luồng 3 (Từ danh sách chủ đề / tài liệu riêng của bạn):**
+```text
+/research-script đọc file ghi chú của tôi ở notes/kien_thuc_trade.md, lọc chủ đề chưa làm trong content_bank.json và lập báo cáo research cho tập tiếp theo.
 ```
 
-**Mẫu C — Lập chuỗi 4 tập nối đuôi (Open Loop Series):**
-```text
-Dùng skill tiktok-script-research lập kế hoạch chuỗi 4 tập nối đuôi về chỉ báo SuperTrend (Tập 1 cài đặt → Tập 2 chỉnh thông số → Tập 3 lọc nhiễu EMA 200 → Tập 4 quản lý vốn), kênh @tenkenhcuaban, viết trước bản thảo Tập 1 để tôi duyệt.
-```
-
----
-
-## 5. Lệnh Chạy Công Cụ Đi Kèm
-
+**Quản lý sổ chống trùng lặp & tập Open Loop đang chờ:**
 ```bash
-# Bóc băng & phân tích nhịp độ video đối thủ
-python3 scripts/analyze_reference.py "<link_tiktok_hoac_file_mp4>"
-
-# Kiểm định QC kịch bản JSON & tự xuất phiếu thu âm giọng thật 1 lượt
-python3 scripts/validate_script.py projects/<slug>.json
+python3 scripts/content_bank.py list           # Xem tất cả tập đã làm
+python3 scripts/content_bank.py open-loops     # Xem các tập "VIDEO SAU" đã hứa nhưng chưa làm
+python3 scripts/content_bank.py check "RSI"    # Kiểm tra chủ đề có bị trùng tập cũ không
 ```
-
-Sau khi đạt **0 lỗi QC**, chuyển thẳng `projects/<slug>.json` sang skill **`tiktok-ai-video-studio`** (lệnh `/make-video`) để sản xuất video MP4 `1080×1920`!
