@@ -13,6 +13,7 @@ Supports two voice modes:
 
 ## Bundled Files
 
+- `references/guided_intake.md` — **Proactive multiple-choice guided intake protocol** (read this first whenever user request is brief or missing parameters!).
 - `references/schema_and_scenes.md` — Full JSON schema and all 6 modular scene types (`tv_chart_pan`, `tv_indicator_search`, `tv_search_results`, `tv_indicator_settings`, `screenshot_spotlight`, `concept_cards`).
 - `references/prompt_templates.md` — Copy-paste prompt templates and input checklist.
 - `scripts/generate_sfx_and_bgm.py` — Procedural synthesizer for 7 copyright-free SFX (`whoosh`, `pop`, `confetti`, `typing`, `alert`, `impact`, `click`) + uplifting BGM loop.
@@ -42,8 +43,22 @@ If running in a brand-new folder without the studio files:
 
 ## Step-by-Step Workflow
 
-### 1. Gather Inputs
-Confirm or extract from the user's request:
+### 0. Proactive Guided Intake (ASK FIRST With Multiple-Choice Options!)
+**NEVER guess the user's creative direction when their request is brief or underspecified.**
+Before writing `projects/<slug>.json` or rendering:
+1. Read `references/guided_intake.md`.
+2. Extract whatever the user ALREADY stated (skip already-answered items!).
+3. If the user passed a ready `projects/<slug>.json` path + voice option, skip intake and go straight to Step 3.
+4. Otherwise, **proactively ask the missing choices in 1 compact turn as multiple-choice suggestions** (use `AskUserQuestion` in Claude Code when available, or a crisp numbered A/B/C menu with `(Khuyên dùng)` marked first so the user can reply e.g. `1A, 2A, 3B, @handle`):
+   - **Visual format** (`TradingView vector` / `Ảnh chụp app thật` / `Thẻ kiến thức concept_cards` / `Kết hợp`)
+   - **Content angle & Open Loop sequel** (tailor 3 concrete suggestions directly to their topic!)
+   - **Audience & tone** (`Người mới 35s` / `Chuyên sâu kỹ thuật` / `Cảnh báo sai lầm`)
+   - **Voice mode** (`Giọng thu âm thật 1 lượt` / `Edge-TTS nữ miễn phí` / `Edge-TTS nam miễn phí`)
+   - **Asset/Symbol, `@handle` CTA & Compliance disclaimer**
+5. Wait for the user's selections, then proceed immediately to Step 1–4.
+
+### 1. Lock Confirmed Inputs
+Using the user's answers (or defaults if they replied `"Mặc định"`), finalize:
 - **Topic & format**: TradingView indicator tutorial (symbol, timeframe, search query, exact author name, settings inputs) OR app tutorial with real screenshots (`screenshot_spotlight`) OR educational tips/checklist (`concept_cards`).
 - **Channel handle (`@handle`)** and **Next Episode Teaser** for the Open-Loop End Card (`VIDEO SAU`).
 - **Voice mode**: Real voice recording OR Edge-TTS (`vi-VN-HoaiMyNeural` / `vi-VN-NamMinhNeural`).

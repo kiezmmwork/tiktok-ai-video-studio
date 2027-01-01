@@ -10,6 +10,7 @@ Produces publication-ready **9:16 (`1080×1920`, 30fps, H.264 MP4)** short-form 
 ## Bundled Resources
 
 Before running, fetch needed bundled files via `get_skill_resources` (or inspect them directly if workspace `/home/antigravity/ai-video-studio` already exists):
+- `references/guided_intake.md` — **Proactive multiple-choice guided intake protocol** (read first whenever the user's request is brief or missing parameters).
 - `references/schema_and_scenes.md` — Full JSON schema and all 6 modular scene types (`tv_chart_pan`, `tv_indicator_search`, `tv_search_results`, `tv_indicator_settings`, `screenshot_spotlight`, `concept_cards`).
 - `references/prompt_templates.md` — Ready-to-use prompt templates and input specs.
 - `scripts/generate_sfx_and_bgm.py` — Synthesizes 7 copyright-free SFX (`whoosh`, `pop`, `confetti`, `typing`, `alert`, `impact`, `click`) + inspirational BGM loop.
@@ -19,6 +20,13 @@ Before running, fetch needed bundled files via `get_skill_resources` (or inspect
 - `scripts/produce.sh` — Single-command end-to-end build + render runner.
 - `assets/templates/ut-bot-demo.json` & `assets/templates/general-tips-template.json` — Reference project JSONs.
 - `assets/remotion_template/` — Full Remotion React source (`tsconfig.json`, `remotion.config.ts`, `src/index.ts`, `src/Root.tsx`, `src/schema/videoSchema.ts`, `src/components/*.tsx`).
+
+## Step 0: Proactive Guided Intake (Chủ Động Hỏi Gợi Ý Chọn Nhanh)
+
+**NEVER guess missing creative direction when the user gives a short prompt.**
+1. Read `references/guided_intake.md` and extract everything the user ALREADY specified (skip already-answered questions!).
+2. If key parameters (visual format, content angle & Open Loop sequel, audience/tone, voice mode, `@handle`/asset) are missing, **proactively ask them in 1 single turn via `ask_question`** with `(Recommended)` on the first option and topic-specific suggestions tailored to what the user asked.
+3. Wait for the user's selections, then proceed cleanly through Steps 1–4.
 
 ## Required Inputs From User
 

@@ -57,10 +57,34 @@ Lệnh này tự động sao chép cả 2 skill vào `~/.claude/skills/` và 2 l
 
 ### Cách 3: Dùng trên Claude.ai / Claude Desktop (Upload file `.zip`)
 
-1. Tải sẵn 2 tệp trong thư mục `dist/`:
-   - `dist/tiktok-script-research-claude.zip` (Tiền kỳ: nghiên cứu, bóc băng đối thủ, viết & QC kịch bản)
-   - `dist/tiktok-ai-video-studio-claude.zip` (Sản xuất: giọng đọc/Whisper, Remotion render MP4 & HTML5 player)
-2. Vào **Claude.ai** hoặc **Claude Desktop** → **Settings → Capabilities → Skills → Upload skill** để tải lên.
+1. Tải sẵn 2 tệp trong thư mục `dist/` của repo công khai này:
+   - [`dist/tiktok-script-research-claude.zip`](https://github.com/kiezmmwork/tiktok-ai-video-studio/raw/main/dist/tiktok-script-research-claude.zip) *(Tiền kỳ: chủ động hỏi gợi ý, nghiên cứu, bóc băng đối thủ, viết & QC kịch bản)*
+   - [`dist/tiktok-ai-video-studio-claude.zip`](https://github.com/kiezmmwork/tiktok-ai-video-studio/raw/main/dist/tiktok-ai-video-studio-claude.zip) *(Sản xuất: chủ động hỏi gợi ý, giọng đọc/Whisper, Remotion render MP4 & HTML5 player)*
+2. Vào **Claude.ai** hoặc **Claude Desktop** → **Settings → Capabilities → Skills → Upload skill** để tải 2 file `.zip` lên.
+
+---
+
+## Cơ Chế Skill Chủ Động Hỏi Gợi Ý Chọn Nhanh (Guided Intake)
+
+Bạn **không cần phải nhớ hay gõ dài dòng tất cả thông số mỗi lần làm video**. Chỉ cần gõ rất ngắn, ví dụ:
+
+```text
+/make-video làm video về chỉ báo RSI
+```
+hoặc
+```text
+/research-script lên ý tưởng video trade vàng cho người mới
+```
+
+Cả 2 skill (`tiktok-script-research` và `tiktok-ai-video-studio`) sẽ **tự động kiểm tra thông tin còn thiếu** và chủ động hỏi bạn trong **1 lượt duy nhất dưới dạng trắc nghiệm chọn nhanh** (dùng `AskUserQuestion` trên Claude Code, `ask_question` trên Antigravity, hoặc danh sách `A / B / C` trên Claude.ai — có sẵn nhãn `(Khuyên dùng)`):
+
+1. **Dạng hình ảnh / Format video:** `A. TradingView vector` · `B. Ảnh chụp app thật` · `C. Thẻ kiến thức` · `D. Kết hợp`
+2. **Góc tiếp cận & Tập sau (Open Loop):** Tự gợi ý 3 hướng sát đúng chủ đề bạn vừa nêu (ví dụ: *Cài đặt cơ bản → Tập sau chỉnh thông số* / *Lọc nhiễu nâng cao* / *Cảnh báo 3 lỗi sai*)
+3. **Đối tượng & Văn phong:** `A. Người mới 35s` · `B. Chuyên sâu kỹ thuật` · `C. Cảnh báo mạnh High-Retention`
+4. **Chế độ giọng đọc:** `A. Giọng thu âm thật 1 lượt (Whisper)` · `B. Giọng AI nữ (Edge-TTS)` · `C. Giọng AI nam (Edge-TTS)`
+5. **Tài sản minh họa & Kênh CTA (`@handle`):** `XAUUSD` / `BTCUSDT` / `EURUSD` + dòng miễn trừ trách nhiệm tự động
+
+> Bạn chỉ cần trả lời siêu gọn kiểu **`1A, 2A, 3A, 4A, kênh @tenkenh`** (hoặc nhắn **`Mặc định`**), skill sẽ lập tức triển khai đúng 100% ý bạn mà không bao giờ hỏi lại thông tin bạn đã nêu từ đầu. Xem quy tắc chi tiết tại [`references/guided_intake.md`](.claude/skills/tiktok-ai-video-studio/references/guided_intake.md).
 
 ---
 

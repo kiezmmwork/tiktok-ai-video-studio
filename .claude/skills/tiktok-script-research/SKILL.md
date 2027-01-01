@@ -7,12 +7,25 @@ description: Upstream content research, competitor video deconstruction, series 
 
 Upstream research-to-script engine that connects seamlessly into **`tiktok-ai-video-studio`** (`projects/<slug>.json`).
 
+## Stage 00: Proactive Guided Intake (Chủ Động Hỏi Gợi Ý Chọn Nhanh)
+
+Whenever the user starts with a brief or open-ended request (e.g., `/research-script`, *"làm kịch bản về vàng"*, *"lên ý tưởng video TikTok"*), **do NOT guess blindly**.
+1. Read `references/guided_intake.md`.
+2. Extract anything the user already gave (never re-ask answered items).
+3. In **1 single compact turn**, ask only the missing choices as **multiple-choice options with `(Khuyên dùng)` marked first** (use `AskUserQuestion` in Claude Code, `ask_question` in Antigravity, or a clean numbered A/B/C list in Claude.ai chat):
+   - **Nguồn ý tưởng / Mục tiêu**: Nghiên cứu chủ đề mới / Bóc tách link TikTok đối thủ / Lập chuỗi Series 3–5 tập / Làm thẳng 1 chỉ báo-app cụ thể
+   - **Format hình ảnh đích**: TradingView vector / Ảnh chụp app thật / Thẻ kiến thức `concept_cards`
+   - **Đối tượng & Tông giọng**: Người mới phổ thông (~35s) / Chuyên sâu kỹ thuật / Cảnh báo sai lầm gây sốc
+   - **Chế độ giọng dự kiến**: Thu âm giọng thật (xuất phiếu đọc 8 câu) / Giọng AI Edge-TTS nữ / Giọng AI Edge-TTS nam
+   - **Kênh CTA (`@handle`)** & **Tài sản minh họa** (`XAUUSD` / `BTCUSDT` / `EURUSD` / Khác)
+4. Wait for the user's pick (or `"Mặc định"`), then execute Stages 0A → 0D cleanly.
+
 ## 4-Stage Upstream Workflow
 
 ### Stage 0A: Topic, Competitor & Fact Research
 Support any of the 4 user entry points:
 1. **Broad Niche / Keyword** (e.g., *"chỉ báo trade vàng cho người mới"*, *"mẹo AI cho dân văn phòng"*):
-   - Research current high-demand pain points and propose **5 crisp episode ideas** ranked by viral potential, specifying for each: Hook angle, exact tool/indicator name, and Open Loop sequel.
+   - Research current high-demand pain points and propose **5 crisp episode ideas** ranked by viral potential, specifying for each: Hook angle, exact tool/indicator name, and Open Loop sequel — let the user pick 1..5 to develop!
 2. **Competitor / Reference Video URL** (TikTok / YouTube Shorts / local MP4):
    - Run the deconstructor to extract transcript, pacing (`wordsPerSec`), hook timing, and stats:
      ```bash

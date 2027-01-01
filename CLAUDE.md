@@ -52,8 +52,9 @@ This repository is an automated **9:16 (`1080×1920`, 30fps, H.264)** TikTok/Ree
 
 ## Conventions When Editing or Generating Videos
 
-1. Keep total script length around **90–115 Vietnamese words (~30–40 seconds)** across 5–8 crisp scenes.
+0. **Proactive Guided Intake (ASK FIRST with multiple-choice options)**: Whenever the user invokes `/research-script`, `/make-video`, or asks to make a video without specifying format, content angle/open loop, audience/tone, voice mode, or `@handle`, **ask ONLY the missing items in 1 single turn as structured multiple-choice suggestions** (follow `.claude/skills/tiktok-ai-video-studio/references/guided_intake.md`, use `AskUserQuestion` in Claude Code when available, or a numbered A/B/C list with `(Khuyên dùng)` first). Never guess blindly and never re-ask details the user already gave.
+1. Keep total script length around **100–165 Vietnamese words (~28–40 seconds at ~4.2 words/s)** across 5–8 crisp scenes.
 2. Always include `highlightWords` per scene (2–4 key terms) for automatic gold subtitle emphasis.
 3. For financial/trading videos, include a compliance `disclaimer` on warning scenes (`"Nội dung hướng dẫn, không phải lời khuyên đầu tư"`).
-4. When the user wants to use their **real voice**, present the numbered narration lines FIRST and wait for their audio file before running `produce.sh`.
+4. When the user wants to use their **real voice**, present the numbered narration lines FIRST (`research/<slug>_recording_sheet.md`) and wait for their audio file before running `produce.sh`.
 5. Never use non-zero `pitch` with `edge-tts` (`vi-VN-HoaiMyNeural` / `vi-VN-NamMinhNeural` reject custom pitch on some endpoints); tempo adjustment is handled cleanly via FFmpeg `atempo` inside `scripts/build_audio.py`.
