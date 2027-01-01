@@ -50,7 +50,11 @@ def similarity_score(a: str, b: str) -> float:
     seq = SequenceMatcher(None, na, nb).ratio()
     ta, tb = set(na.split()), set(nb.split())
     jacc = len(ta & tb) / max(1, len(ta | tb))
-    return round(max(seq, jacc * 1.15), 3)
+    # Coverage of the shorter phrase's content words (>= 3 chars)
+    sa = {w for w in ta if len(w) >= 3}
+    sb = {w for w in tb if len(w) >= 3}
+    cov = len(sa & sb) / max(1, min(len(sa), len(sb))) if (sa and sb) else 0.0
+    return round(max(seq, jacc * 1.1, cov * 0.92), 3)
 
 
 def cmd_check(query: str):
@@ -63,15 +67,14 @@ def cmd_check(query: str):
     matches = []
     open_loop_hits = []
     for e in entries:
-        combined = " ".join(
-            [e.get("title", ""), e.get("slug", ""), " ".join(e.get("tags", []))]
-        )
-        sim = similarity_score(query, combined)
-        if sim >= 0.42:
+        title_sim = similarity_score(query, e.get("title", ""))
+        slug_sim = similarity_score(query, e.get("slug", "").replace("-", " "))
+        sim = max(title_sim, slug_sim)
+        if sim >= 0.48:
             matches.append((sim, e))
         if e.get("openLoopNext"):
             ol_sim = similarity_score(query, e["openLoopNext"])
-            if ol_sim >= 0.35:
+            if ol_sim >= 0.45:
                 open_loop_hits.append((ol_sim, e))
 
     matches.sort(key=lambda x: x[0], reverse=True)
