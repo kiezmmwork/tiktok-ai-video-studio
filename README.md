@@ -66,25 +66,29 @@ Lệnh này tự động sao chép cả 2 skill vào `~/.claude/skills/` và 2 l
 
 ## Cơ Chế Skill Chủ Động Hỏi Gợi Ý Chọn Nhanh (Guided Intake)
 
-Bạn **không cần phải nhớ hay gõ dài dòng tất cả thông số mỗi lần làm video**. Chỉ cần gõ rất ngắn, ví dụ:
+Bạn **không cần phải nhớ hay gõ dài dòng tất cả thông số mỗi lần dùng**. Cả 2 skill đều có **bộ câu hỏi gợi ý chọn nhanh riêng biệt** phù hợp đúng giai đoạn (dùng `AskUserQuestion` trên Claude Code, `ask_question` trên Antigravity, hoặc bảng `A / B / C` có nhãn `(Khuyên dùng)` trên Claude.ai — luôn **tự bỏ qua câu nào bạn đã nêu sẵn**):
 
-```text
-/make-video làm video về chỉ báo RSI
-```
-hoặc
-```text
-/research-script lên ý tưởng video trade vàng cho người mới
-```
+### 1. Khi gọi Skill Nghiên cứu & Tạo Kịch bản (`/research-script` / `tiktok-script-research`)
+Ví dụ gõ ngắn: `/research-script chủ đề trade vàng cho người mới` → Skill sẽ chủ động hỏi các lựa chọn chuyên sâu cho **kịch bản**:
+1. **Nguồn khởi đầu:** Đề xuất 5 ý tưởng hot theo ngách / Bóc tách link TikTok đối thủ (`analyze_reference.py`) / Lập chuỗi Series 3–5 tập nối đuôi / Fact-check & viết thẳng 1 chủ đề
+2. **Góc đánh Hook (2 giây đầu):** Nỗi đau + Miễn phí điện thoại / Cảnh báo sai lầm / Bóc sự thật / Viết sẵn 3 Hook để bạn chọn
+3. **Mục tiêu chuyển đổi (CTA):** Kéo Follow (Open Loop tập sau) / Kéo Comment / Kéo Lưu video (Save)
+4. **Độ dài & Nhịp độ:** Chuẩn viral 30–38s (~110–155 từ) / Siêu ngắn 15–25s / Chuyên sâu 45–60s
+5. **Mức độ bàn giao:** Xuất trọn bộ `projects/<slug>.json` + QC + Phiếu thu âm 1 lượt / Hoặc chỉ xuất bản thảo text để bạn duyệt câu chữ trước
 
-Cả 2 skill (`tiktok-script-research` và `tiktok-ai-video-studio`) sẽ **tự động kiểm tra thông tin còn thiếu** và chủ động hỏi bạn trong **1 lượt duy nhất dưới dạng trắc nghiệm chọn nhanh** (dùng `AskUserQuestion` trên Claude Code, `ask_question` trên Antigravity, hoặc danh sách `A / B / C` trên Claude.ai — có sẵn nhãn `(Khuyên dùng)`):
+*(Quy tắc chi tiết: [`script_guided_intake.md`](.claude/skills/tiktok-script-research/references/script_guided_intake.md))*
 
-1. **Dạng hình ảnh / Format video:** `A. TradingView vector` · `B. Ảnh chụp app thật` · `C. Thẻ kiến thức` · `D. Kết hợp`
-2. **Góc tiếp cận & Tập sau (Open Loop):** Tự gợi ý 3 hướng sát đúng chủ đề bạn vừa nêu (ví dụ: *Cài đặt cơ bản → Tập sau chỉnh thông số* / *Lọc nhiễu nâng cao* / *Cảnh báo 3 lỗi sai*)
-3. **Đối tượng & Văn phong:** `A. Người mới 35s` · `B. Chuyên sâu kỹ thuật` · `C. Cảnh báo mạnh High-Retention`
-4. **Chế độ giọng đọc:** `A. Giọng thu âm thật 1 lượt (Whisper)` · `B. Giọng AI nữ (Edge-TTS)` · `C. Giọng AI nam (Edge-TTS)`
-5. **Tài sản minh họa & Kênh CTA (`@handle`):** `XAUUSD` / `BTCUSDT` / `EURUSD` + dòng miễn trừ trách nhiệm tự động
+### 2. Khi gọi Skill Sản xuất Video (`/make-video` / `tiktok-ai-video-studio`)
+Ví dụ gõ ngắn: `/make-video làm video về chỉ báo RSI` → Skill sẽ chủ động hỏi các lựa chọn chuyên sâu cho **dựng hình & âm thanh**:
+1. **Format hình ảnh:** TradingView vector / Ảnh chụp app thật (`screenshot_spotlight`) / Thẻ kiến thức (`concept_cards`) / Kết hợp
+2. **Góc nội dung & Tập sau (Open Loop):** Tự gợi ý 3 hướng sát đúng chủ đề bạn vừa nêu
+3. **Đối tượng & Văn phong:** Người mới 35s / Chuyên sâu kỹ thuật / Cảnh báo mạnh High-Retention
+4. **Chế độ giọng đọc:** Giọng thu âm thật 1 lượt (`faster-whisper`) / Giọng AI nữ (`Edge-TTS`) / Giọng AI nam (`Edge-TTS`)
+5. **Tài sản minh họa (`XAUUSD` / `BTCUSDT` / `EURUSD`), `@handle` CTA & Dòng miễn trừ trách nhiệm**
 
-> Bạn chỉ cần trả lời siêu gọn kiểu **`1A, 2A, 3A, 4A, kênh @tenkenh`** (hoặc nhắn **`Mặc định`**), skill sẽ lập tức triển khai đúng 100% ý bạn mà không bao giờ hỏi lại thông tin bạn đã nêu từ đầu. Xem quy tắc chi tiết tại [`references/guided_intake.md`](.claude/skills/tiktok-ai-video-studio/references/guided_intake.md).
+*(Quy tắc chi tiết: [`guided_intake.md`](.claude/skills/tiktok-ai-video-studio/references/guided_intake.md))*
+
+> Bạn chỉ cần trả lời siêu gọn kiểu **`1A, 2D, 3A, 4A, 5A, kênh @tenkenh`** (hoặc nhắn **`Mặc định`**), skill sẽ lập tức triển khai đúng 100% hướng bạn muốn!
 
 ---
 

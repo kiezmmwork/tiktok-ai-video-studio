@@ -7,17 +7,17 @@ description: Upstream content research, competitor video deconstruction, series 
 
 Upstream research-to-script engine that connects seamlessly into **`tiktok-ai-video-studio`** (`projects/<slug>.json`).
 
-## Stage 00: Proactive Guided Intake (Chủ Động Hỏi Gợi Ý Chọn Nhanh)
+## Stage 00: Proactive Guided Intake (Chủ Động Hỏi Gợi Ý Chuyên Biệt Cho Kịch Bản)
 
 Whenever the user starts with a brief or open-ended request (e.g., `/research-script`, *"làm kịch bản về vàng"*, *"lên ý tưởng video TikTok"*), **do NOT guess blindly**.
-1. Read `references/guided_intake.md`.
-2. Extract anything the user already gave (never re-ask answered items).
-3. In **1 single compact turn**, ask only the missing choices as **multiple-choice options with `(Khuyên dùng)` marked first** (use `AskUserQuestion` in Claude Code, `ask_question` in Antigravity, or a clean numbered A/B/C list in Claude.ai chat):
-   - **Nguồn ý tưởng / Mục tiêu**: Nghiên cứu chủ đề mới / Bóc tách link TikTok đối thủ / Lập chuỗi Series 3–5 tập / Làm thẳng 1 chỉ báo-app cụ thể
-   - **Format hình ảnh đích**: TradingView vector / Ảnh chụp app thật / Thẻ kiến thức `concept_cards`
-   - **Đối tượng & Tông giọng**: Người mới phổ thông (~35s) / Chuyên sâu kỹ thuật / Cảnh báo sai lầm gây sốc
-   - **Chế độ giọng dự kiến**: Thu âm giọng thật (xuất phiếu đọc 8 câu) / Giọng AI Edge-TTS nữ / Giọng AI Edge-TTS nam
-   - **Kênh CTA (`@handle`)** & **Tài sản minh họa** (`XAUUSD` / `BTCUSDT` / `EURUSD` / Khác)
+1. Read `references/script_guided_intake.md`.
+2. Extract anything the user already gave (never re-ask answered items — e.g., if they already pasted a TikTok URL, skip Q1!).
+3. In **1 single compact turn**, ask ONLY the missing scriptwriting choices as **multiple-choice options with `(Khuyên dùng)` marked first** (use `AskUserQuestion` in Claude Code, `ask_question` in Antigravity, or a clean numbered A/B/C list in Claude.ai chat):
+   - **Nguồn khởi đầu**: Đề xuất 5 ý tưởng mới theo ngách / Bóc tách link TikTok đối thủ / Lập chuỗi Series 3–5 tập / Fact-check & viết thẳng 1 chủ đề cụ thể
+   - **Góc đánh Hook (2s đầu)**: Nỗi đau + Miễn phí điện thoại / Cảnh báo sai lầm / Bóc sự thật / Viết cả 3 Hook để chọn trước
+   - **Mục tiêu chuyển đổi (CTA)**: Kéo Follow (Open Loop tập sau) / Kéo Comment / Kéo Lưu video (Save)
+   - **Độ dài & Nhịp độ**: Chuẩn viral 30–38s (110–155 từ) / Siêu ngắn 15–25s / Chuyên sâu 45–60s
+   - **Mức độ bàn giao & Kênh (`@handle`)**: Xuất trọn bộ `projects/<slug>.json` + QC + Phiếu thu âm 1 lượt / Hay chỉ xuất bản thảo text duyệt lời trước
 4. Wait for the user's pick (or `"Mặc định"`), then execute Stages 0A → 0D cleanly.
 
 ## 4-Stage Upstream Workflow
