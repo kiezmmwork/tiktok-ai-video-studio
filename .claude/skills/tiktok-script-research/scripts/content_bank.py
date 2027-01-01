@@ -14,13 +14,30 @@ Usage:
 from datetime import datetime, timezone
 from difflib import SequenceMatcher
 import json
+import os
 import re
 import sys
 import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BANK_PATH = ROOT / "research" / "content_bank.json"
+
+
+def _resolve_bank_path() -> Path:
+    env_p = os.environ.get("CONTENT_BANK_PATH")
+    if env_p:
+        return Path(env_p).expanduser().resolve()
+    cwd = Path.cwd()
+    if (cwd / "content_bank.json").exists():
+        return cwd / "content_bank.json"
+    if (cwd / "research" / "content_bank.json").exists():
+        return cwd / "research" / "content_bank.json"
+    if os.access(ROOT, os.W_OK) and (ROOT / "research" / "content_bank.json").exists():
+        return ROOT / "research" / "content_bank.json"
+    return cwd / "research" / "content_bank.json"
+
+
+BANK_PATH = _resolve_bank_path()
 
 
 def norm_text(s: str) -> str:

@@ -11,13 +11,31 @@ it out of 100 across 5 criteria (20 pts each):
 Also exports a 1-take recording sheet to research/<slug>_recording_sheet.md.
 """
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from build_audio import VI_TTS_PHONETICS  # noqa: E402
+try:
+    from build_audio import VI_TTS_PHONETICS  # noqa: E402
+except Exception:
+    VI_TTS_PHONETICS = {
+        "TradingView": "Trây đinh viu",
+        "UT Bot": "U Tê Bót",
+        "QuantNomad": "Quăn Nô Mát",
+        "XAUUSD": "vàng X A U",
+        "Forex": "Pho rếch",
+        "Crypto": "Cờ ríp tô",
+        "RSI": "Rờ Ét I",
+        "MACD": "Mờ A Cê Đê",
+        "EMA": "E Mờ A",
+        "ATR": "A Tê Rờ",
+        "Heikin Ashi": "Hây kin A si",
+        "Binance": "Bai nen",
+        "ChatGPT": "Chát Gi Pi Ti",
+    }
 
 VALID_VISUAL_KINDS = {
     "tv_chart_pan",
@@ -184,8 +202,17 @@ def validate_project(json_path: Path, write_sheet: bool = True) -> int:
 
         if vkind == "screenshot_spotlight":
             img = visual.get("imageSrc", "")
-            if img and not (ROOT / "public" / img).exists():
-                warnings.append(f"[{sid}] Screenshot file not yet present at public/{img}.")
+            img_exists = any(
+                p.exists()
+                for p in (
+                    Path(img),
+                    Path.cwd() / img,
+                    json_path.parent / img,
+                    ROOT / "public" / img,
+                )
+            )
+            if img and not img_exists:
+                warnings.append(f"[{sid}] Screenshot file not yet present at {img} (or public/{img}).")
 
         if sc.get("stepBadge"):
             step_badge_count += 1
@@ -313,7 +340,8 @@ def validate_project(json_path: Path, write_sheet: bool = True) -> int:
             print(f"  ! {w}")
 
     if write_sheet:
-        sheet_path = ROOT / "research" / f"{project.get('id', json_path.stem)}_recording_sheet.md"
+        base_out = ROOT if (os.access(ROOT, os.W_OK) and str(json_path).startswith(str(ROOT))) else Path.cwd()
+        sheet_path = base_out / "research" / f"{project.get('id', json_path.stem)}_recording_sheet.md"
         export_recording_sheet(project, sheet_path)
         print(f"\nExported 1-take recording sheet -> {sheet_path}")
 
