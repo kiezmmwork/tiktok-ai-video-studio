@@ -13,6 +13,7 @@ Supports two voice modes:
 
 ## Bundled Files
 
+- `HUONG_DAN_SU_DUNG.md` — **Full Vietnamese user guide** (workflow, guided intake, input checklist, prompt templates, and CLI commands — share with the user whenever they ask how to use this skill).
 - `references/guided_intake.md` — **Proactive multiple-choice guided intake protocol** (read this first whenever user request is brief or missing parameters!).
 - `references/schema_and_scenes.md` — Full JSON schema and all 6 modular scene types (`tv_chart_pan`, `tv_indicator_search`, `tv_search_results`, `tv_indicator_settings`, `screenshot_spotlight`, `concept_cards`).
 - `references/prompt_templates.md` — Copy-paste prompt templates and input checklist.

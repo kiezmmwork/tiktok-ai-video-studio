@@ -7,6 +7,8 @@ description: Upstream content research, competitor video deconstruction, series 
 
 Upstream research-to-script engine that connects seamlessly into **`tiktok-ai-video-studio`** (`projects/<slug>.json`).
 
+> **User Guide**: Full Vietnamese usage guide, input checklist, guided intake overview, and copy-paste prompts are bundled at `HUONG_DAN_SU_DUNG.md` (read and share with the user whenever they ask how to use this skill).
+
 ## Stage 00: Proactive Guided Intake (Chủ Động Hỏi Gợi Ý Chuyên Biệt Cho Kịch Bản)
 
 Whenever the user starts with a brief or open-ended request (e.g., `/research-script`, *"làm kịch bản về vàng"*, *"lên ý tưởng video TikTok"*), **do NOT guess blindly**.

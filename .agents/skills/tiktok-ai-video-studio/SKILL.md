@@ -10,6 +10,7 @@ Produces publication-ready **9:16 (`1080×1920`, 30fps, H.264 MP4)** short-form 
 ## Bundled Resources
 
 Before running, fetch needed bundled files via `get_skill_resources` (or inspect them directly if workspace `/home/antigravity/ai-video-studio` already exists):
+- `HUONG_DAN_SU_DUNG.md` — **Full Vietnamese user guide** (workflow, guided intake, input checklist, prompt templates, and CLI commands).
 - `references/guided_intake.md` — **Proactive multiple-choice guided intake protocol** (read first whenever the user's request is brief or missing parameters).
 - `references/schema_and_scenes.md` — Full JSON schema and all 6 modular scene types (`tv_chart_pan`, `tv_indicator_search`, `tv_search_results`, `tv_indicator_settings`, `screenshot_spotlight`, `concept_cards`).
 - `references/prompt_templates.md` — Ready-to-use prompt templates and input specs.
