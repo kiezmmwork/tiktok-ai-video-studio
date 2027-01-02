@@ -7,30 +7,33 @@ description: Fully autonomous 9:16 TikTok/Reels/Shorts video studio & Voice Clon
 
 Designed so the user **NEVER has to open any external TTS website** — Claude handles **live voice search & preview (700+ 48 kHz Vietnamese AI voices), direct in-chat voice cloning with A/B listening preview, reusable Cloned Voice Bank management, SFX/BGM mixing, and 9:16 MP4 rendering** right inside Claude.ai Chat!
 
-## CRITICAL CLAUDE.AI CHAT RULES
+## CRITICAL CLAUDE.AI CHAT RULES (NON-NEGOTIABLE)
 
-1. **NEVER tell the user to open another website to generate or clone voiceover!** Claude MUST run `scripts/claude_voice_engine.py` and `scripts/render_sandbox_video.py` directly inside chat.
-2. **NEVER run `npm install`, `edge-tts`, `pip install`, or Remotion/Chrome inside Claude.ai Chat.** Always use Pure-Python + Pillow + FFmpeg (`scripts/render_sandbox_video.py`) + bundled `assets/fonts/BeVietnamPro-*.ttf`.
-3. **ALWAYS let the user LISTEN to a freshly cloned voice (A/B HTML player + MP3 + SECS score) BEFORE building a full video** whenever they ask to clone a voice or create a voice bank!
-4. **One-Time Claude.ai Setting (Only if network egress is still OFF):**
+1. **95% INTENT ALIGNMENT GATE — NEVER ASSUME USER DECISIONS (`references/intent_95_protocol.md`):**
+   - You MUST compute the **Intent Clarity Score** across all user-owned decision slots (Format, Voice Source, AI Voice Casting: Gender + Region + Style + Speed, Channel `@handle`, Audition/Clone Approval).
+   - If Clarity **< 95%**, NEVER guess or silently pick defaults on the user's behalf! Report your current clarity %, ask ONLY the missing user-decision questions as crisp `A / B / C` suggestion options with `(Khuyên dùng)` marked, and **STOP & WAIT** until Clarity reaches **>= 95%** (or the user explicitly says *"Mặc định / bạn tự quyết"*).
+2. **SEPARATION OF DUTIES — INDEPENDENT REVIEWER REQUIRED (`references/independent_reviewer_rubric.md`):**
+   - The Author Agent NEVER self-approves!
+   - `scripts/render_sandbox_video.py` **automatically runs Gate 1 (`audit-script`) BEFORE voice/render AND Gate 2 (`audit-video` + 6-frame `contact_sheet.png`) AFTER render**. Any `VERDICT: REVISE` hard-blocks delivery until fixed!
+   - **On Claude Code / Antigravity:** You MUST spawn the separate read-only subagent **`tiktok-quality-reviewer`** (fresh context, ZERO author excuses) to inspect `projects/<slug>.json`, `review/<slug>_script_audit.json`, `review/<slug>_video_audit.json`, and `review/<slug>_contact_sheet.png` and return `VERDICT: PASS` | `REVISE` | `BLOCK_NEED_USER_DECISION`!
+   - **On Claude.ai Chat (Web/Mobile):** After automated Gate 1 + Gate 2 pass, run a dedicated **Adversarial Blind Critic Pass** on `review/<slug>_blind_review_prompt.md` + `review/<slug>_contact_sheet.png` (actively hunting for >= 2 defects/assumptions before approving), AND always hand the user `review/<slug>_blind_review_prompt.md` + `review/<slug>_contact_sheet.png` so they can also drop them into a completely fresh second chat for a 100% isolated second opinion anytime!
+3. **NEVER tell the user to open another website to generate or clone voiceover!** Claude MUST run `scripts/claude_voice_engine.py` and `scripts/render_sandbox_video.py` directly inside chat.
+4. **NEVER run `npm install`, `edge-tts`, `pip install`, or Remotion/Chrome inside Claude.ai Chat.** Always use Pure-Python + Pillow + FFmpeg (`scripts/render_sandbox_video.py`) + bundled `assets/fonts/BeVietnamPro-*.ttf`.
+5. **ALWAYS let the user LISTEN to a freshly cloned voice (A/B HTML player + MP3 + SECS score) BEFORE building a full video** whenever they ask to clone a voice or create a voice bank!
+6. **One-Time Claude.ai Setting (Only if network egress is still OFF):**
    - If network calls fail with exit code `2`, give the user the exact 15-second 1-time toggle:
      > *Vào **Claude.ai → Settings → Capabilities → Code execution and file creation** → bật **Allow network egress = ON** → chọn **All domains** (hoặc thêm `api.vieneu.io`, `github.com`, `huggingface.co`) → mở chat mới!*
 
 ## Bundled Files
 
-- `HUONG_DAN_SU_DUNG.md` — Full Vietnamese guide for phone/web Claude.ai users (including Voice Cloning Studio & Voice Bank guide).
-- `references/guided_intake.md` — Proactive multiple-choice guided intake menu.
-- `references/schema_and_scenes.md` — JSON schema for all 6 scene types (`tv_chart_pan`, `tv_indicator_search`, `tv_search_results`, `tv_indicator_settings`, `screenshot_spotlight`, `concept_cards`).
-- `scripts/claude_voice_engine.py` — **100% stdlib Auto-Voice + Voice Cloning Lab + Cloned Voice Bank engine**:
-  - `bank-list` — auto-discovers all saved cloned voice profiles (`*.json`) in CWD, `/mnt/project`, and `/mnt/user-data/uploads`!
-  - `clone-preview <sample_audio> <out_prefix> [--name "Tên"] [--start 0 --dur 4.8] [--text "..."]` — clones an uploaded voice sample right inside chat, outputs:
-    1. `<out_prefix>.json` (~17 KB reusable profile for Claude Project Knowledge)
-    2. `<out_prefix>_preview.mp3` (48 kHz spoken preview MP3)
-    3. `<out_prefix>_player.html` (self-contained HTML5 **A/B Comparison Player**: Original sample vs Cloned AI voice + SECS similarity badge!)
-    4. `voice_bank.json` (catalog of the user's multi-voice Cloned Voice Bank)
-  - `preview-profile <profile.json> <out.mp3> [--text "..."]` — auditions any custom test sentence on a saved cloned voice + HTML player.
-  - `search "<query>"` & `preview-cloud <voice_id> <out.mp3>` — searches & previews **700+ 48 kHz Vietnamese AI voices** from VieNeu v4 Free (NO account / NO key needed!).
-- `scripts/render_sandbox_video.py` — **1-command end-to-end 9:16 MP4 renderer** (`--auto-voice`, `--voice-profile`, `--clone-from`, `--voice`, `--no-voice`).
+- `HUONG_DAN_SU_DUNG.md` — Full Vietnamese guide for phone/web Claude.ai users.
+- `references/intent_95_protocol.md` — **Mandatory 95% Intent Alignment Gate & Human-vs-AI decision boundary.**
+- `references/independent_reviewer_rubric.md` — **Mandatory Independent Reviewer Agent criteria (Gate 1: 8 criteria, Gate 2: 6 criteria, strict verdicts).**
+- `references/guided_intake.md` — Proactive multiple-choice guided intake & 5-dimension AI Voice Casting menu.
+- `references/schema_and_scenes.md` — JSON schema for all 6 scene types + Anti-Monotone `delivery` prosody controls.
+- `scripts/independent_audit.py` — **Automated Gate 1 (`audit-script`) & Gate 2 (`audit-video` + `contact_sheet.png` + `blind_review_prompt.md`).**
+- `scripts/claude_voice_engine.py` — **100% stdlib Auto-Voice (`cast`, `search`, `preview-cloud`) + Voice Cloning Lab (`clone-preview`, `preview-profile`, `bank-list`).**
+- `scripts/render_sandbox_video.py` — **1-command 9:16 MP4 renderer with AUTOMATIC Gate 1 (pre-render) & Gate 2 (post-render) audit enforcement!**
 - `scripts/align_offline_voice.py`, `scripts/generate_sfx_and_bgm.py`, `scripts/validate_script.py`, `assets/fonts/BeVietnamPro-*.ttf`, `assets/templates/`.
 
 ---

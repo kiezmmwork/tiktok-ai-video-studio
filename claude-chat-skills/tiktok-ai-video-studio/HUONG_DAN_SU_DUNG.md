@@ -34,6 +34,13 @@ Bạn có thể xây dựng **cả một Bộ Giọng Clone** (giọng của ch�
 
 ---
 
-## 3. Hoặc Chọn Nhanh 700+ Giọng AI 48 kHz Miễn Phí (Không Cần Clone)
-- Nhắn: *"Đề xuất 4 giọng nữ miền Nam và cho tôi nghe thử giọng duyen-ha-my trước khi xuất video."*
-- Claude tự tra cứu **700+ giọng AI VieNeu v4 48 kHz** (miễn phí `3.000` ký tự/ngày ≈ 3–4 video, không cần tài khoản), tạo file nghe thử 4 giây rồi xuất MP4 9:16 chỉ trong 1 lệnh!
+## 3. Hoặc Chọn Nhanh 700+ Giọng AI 48 kHz Miễn Phí (Casting Chi Tiết 6 Phong Cách)
+- Khi dùng giọng AI, Claude sẽ chủ động hỏi rõ **Giới tính (Nam/Nữ) · Vùng miền (Bắc/Nam/Trung) · 6 Phong cách (Tin tức rõ ràng / Nhẹ nhàng / Trầm ấm / Vui nhộn TikToker / Kể chuyện / Mạnh mẽ) · Tốc độ đọc · Có nghe thử 4 giây trước không** — không bao giờ tự đoán thay bạn!
+
+---
+
+## 4. Cơ Chế 95% Hiểu Nhu Cầu & Kiểm Duyệt Độc Lập Tự Động (Chống AI Slop)
+- **Không tự suy diễn các quyết định của bạn:** Trước khi làm, Claude tính **Độ Rõ Nhu Cầu** — chỉ triển khai khi đạt **`>= 95%`** (mọi mục thiếu đều hỏi dạng gợi ý `A / B / C` để bạn chọn nhanh).
+- **Tự chạy kiểm duyệt 2 cổng độc lập (`independent_audit.py`):**
+  - **Gate 1 (Trước khi lồng tiếng):** Tự chấm 8 tiêu chí / 100đ, chặn 30 cụm văn mẫu AI Slop, kiểm tra biến thiên nhịp nhấn giọng `delivery`, xuất gói **`review/<slug>_blind_review_prompt.md`** để đánh giá độc lập (bạn cũng có thể thả file này sang 1 cửa sổ chat Claude mới hoàn toàn để 1 AI độc lập khác chấm mù 100%!).
+  - **Gate 2 (Sau khi xuất MP4):** Tự kiểm tra codec 9:16, đo âm lượng thực tế, phát hiện khoảng câm chết >1.6s và xuất **ảnh 6 khung hình `review/<slug>_contact_sheet.png`** để soi lỗi hình ảnh/dấu tiếng Việt trước khi bàn giao!

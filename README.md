@@ -64,7 +64,9 @@ Trong Claude Code, cả 2 skill (**`tiktok-script-research`** + **`tiktok-ai-vid
 
 - **4 Scene TradingView Vector 100% sắc nét:** `tv_chart_pan` (nến động + zoom spotlight nút `Indicators` / `Unnamed Save`), `tv_indicator_search` (gõ phím tìm kiếm), `tv_search_results` (khung đỏ cảnh báo trùng tên + spotlight xanh lá chọn đúng tác giả), `tv_indicator_settings` (popup cài đặt `Inputs` + rung/chớp cảnh báo + End Card pháo giấy).
 - **2 Scene Mở Rộng Cho Mọi Ngách:** `screenshot_spotlight` (zoom & khoanh vùng sáng trên ảnh chụp màn hình thật của bất kỳ app/website nào) và `concept_cards` (video kiến thức, mẹo vặt, checklist, so sánh).
-- **Chủ Động Hỏi Gợi Ý Chọn Nhanh (Guided Intake):** Cả 2 skill đều tự nhận diện thông tin còn thiếu và đưa menu `A / B / C` có nhãn `(Khuyên dùng)` trong 1 lượt duy nhất để bạn chọn nhanh (ví dụ: `1A, 2A, 3A, 4A, kênh @tenkenh` hoặc nhắn `Mặc định`).
+- **Cổng Hiểu 95% Nhu Cầu & Casting Giọng AI Chi Tiết (`intent_95_protocol.md`):** Không tự suy diễn các quyết định của người dùng (Hook, Format, Giọng Nam/Nữ × Bắc/Nam/Trung × 6 phong cách Nhẹ nhàng/Trầm ấm/Tin tức/Vui nhộn/Kể chuyện/Mạnh mẽ × Tốc độ, `@handle`); luôn đặt câu hỏi gợi ý chọn nhanh cho đến khi đạt `>= 95%` độ rõ nhu cầu!
+- **Chống Giọng Đều Đều & Chống AI Slop (`delivery` + `independent_audit.py`):** Biến thiên tốc độ/khoảng lặng/EQ từng cảnh theo cảm xúc (`Hook` nhanh → `Cảnh báo` chậm + ngừng 200ms → `CTA` ấm), tự động chặn 30 cụm văn mẫu AI.
+- **Kiểm Duyệt Độc Lập 2 Tầng (`independent_audit.py` + `tiktok-quality-reviewer`):** Tự chạy **Gate 1 (Script/Anti-AI-Slop 8 tiêu chí)** trước khi lồng tiếng & **Gate 2 (MP4/Âm lượng/Dead-Air/Ảnh 6 khung `contact_sheet.png`)** sau render; tách riêng **Agent Kiểm Duyệt Độc Lập** (Subagent `.claude/agents/tiktok-quality-reviewer.md` trên Claude Code/Antigravity, hoặc Blind Critic Pass + gói `blind_review_prompt.md` cho chat độc lập trên Claude.ai).
 - **Âm Thanh Không Bản Quyền:** 7 hiệu ứng SFX (`whoosh`, `pop`, `confetti`, `typing`, `alert`, `impact`, `click`) + nhạc nền instrumental tự tổng hợp bằng NumPy/SciPy hoàn toàn offline.
 
 ---

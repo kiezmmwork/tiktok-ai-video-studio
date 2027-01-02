@@ -30,6 +30,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 
 from align_offline_voice import align_project_offline  # noqa: E402
 from claude_voice_engine import synth_project_auto  # noqa: E402
+from independent_audit import audit_script, audit_video  # noqa: E402
 from generate_sfx_and_bgm import (  # noqa: E402
     gen_alert,
     gen_bgm_inspire,
@@ -716,11 +717,24 @@ def render_video(
     save_profile: Path | None = None,
     api_key: str | None = None,
     speed: float = 1.06,
+    auto_audit: bool = True,
 ):
     work_dir = out_mp4.parent / f".work_{project_json.stem}"
     work_dir.mkdir(parents=True, exist_ok=True)
+    review_dir = out_mp4.parent / "review"
+    review_dir.mkdir(parents=True, exist_ok=True)
     active_json = work_dir / "active-project.json"
     scene_audio_dir = work_dir / "scene_audio"
+
+    if auto_audit:
+        print("==> [AUTO GATE 1] Running Independent Script & Anti-AI-Slop Audit before synthesis...")
+        rc1, rep1 = audit_script(project_json, review_dir)
+        if rc1 != 0:
+            raise RuntimeError(
+                f"GATE 1 BLOCKED ({rep1['verdict']} | {rep1['score']}/100): "
+                f"{'; '.join(rep1.get('blockingDefects', ['Score < 85']))}. "
+                "Hãy sửa các lỗi trên trước khi lồng tiếng & render!"
+            )
 
     per_scene_audio = None
     voice_provider = None
@@ -907,6 +921,16 @@ def render_video(
     size_mb = out_mp4.stat().st_size / (1024 * 1024)
     print(f"✓ Offline MP4 rendered cleanly -> {out_mp4} ({size_mb:.2f} MB | {W}x{H} @ {fps}fps)")
 
+    if auto_audit:
+        print("==> [AUTO GATE 2] Running Independent Post-Render MP4, Audio & Visual Contact Sheet Audit...")
+        rc2, rep2 = audit_video(active_json, out_mp4, review_dir, no_voice=no_voice)
+        if rc2 != 0:
+            raise RuntimeError(
+                f"GATE 2 BLOCKED ({rep2['verdict']} | {rep2['score']}/100): "
+                f"{'; '.join(rep2.get('blockingDefects', ['Score < 85']))}. "
+                "Kiểm tra lại audio/contact_sheet trước khi giao video cho user!"
+            )
+
 
 if __name__ == "__main__":
     if len(sys.argv) < 3:
@@ -924,6 +948,7 @@ if __name__ == "__main__":
     spd = 1.06
     no_v = "--no-voice" in args
     hd_flag = "--hd" in args
+    auto_aud = "--skip-audit" not in args
     if "--voice" in args:
         voice_p = Path(args[args.index("--voice") + 1]).expanduser().resolve()
     if "--auto-voice" in args:
@@ -953,4 +978,5 @@ if __name__ == "__main__":
         save_profile=save_prof_p,
         api_key=api_k,
         speed=spd,
+        auto_audit=auto_aud,
     )

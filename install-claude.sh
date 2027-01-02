@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLAUDE_DIR="${HOME}/.claude"
 
-mkdir -p "${CLAUDE_DIR}/skills" "${CLAUDE_DIR}/commands"
+mkdir -p "${CLAUDE_DIR}/skills" "${CLAUDE_DIR}/commands" "${CLAUDE_DIR}/agents"
 
 for skill in tiktok-script-research tiktok-ai-video-studio; do
   rm -rf "${CLAUDE_DIR}/skills/${skill}"
@@ -16,6 +16,9 @@ for cmd in research-script.md make-video.md; do
   cp "${ROOT_DIR}/.claude/commands/${cmd}" "${CLAUDE_DIR}/commands/${cmd}"
   echo "Installed slash command -> ${CLAUDE_DIR}/commands/${cmd}"
 done
+
+cp "${ROOT_DIR}/.claude/agents/tiktok-quality-reviewer.md" "${CLAUDE_DIR}/agents/tiktok-quality-reviewer.md"
+echo "Installed Independent Reviewer Subagent -> ${CLAUDE_DIR}/agents/tiktok-quality-reviewer.md"
 
 echo ""
 echo "Next steps:"
