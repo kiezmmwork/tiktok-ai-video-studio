@@ -7,7 +7,11 @@ and concept cards) + whip-pan transitions + confetti + gold-highlighted Vietname
 + mastered voice + 7 synthesized SFX + BGM directly into a downloadable H.264 MP4.
 
 Usage:
-  python3 scripts/render_sandbox_video.py projects/ut-bot-demo.json out/ut-bot-chat.mp4 [--voice voice.m4a | --no-voice] [--hd]
+  python3 scripts/render_sandbox_video.py projects/ut-bot-demo.json out/ut-bot.mp4 --auto-voice ban-mai
+  python3 scripts/render_sandbox_video.py projects/ut-bot-demo.json out/ut-bot.mp4 --clone-from sample.m4a --save-profile out/my_voice.json
+  python3 scripts/render_sandbox_video.py projects/ut-bot-demo.json out/ut-bot.mp4 --voice-profile my_voice.json
+  python3 scripts/render_sandbox_video.py projects/ut-bot-demo.json out/ut-bot.mp4 --voice recording.m4a
+  python3 scripts/render_sandbox_video.py projects/ut-bot-demo.json out/ut-bot.mp4 --no-voice
 """
 import json
 import math
@@ -25,6 +29,7 @@ ROOT_DIR = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
 from align_offline_voice import align_project_offline  # noqa: E402
+from claude_voice_engine import synth_project_auto  # noqa: E402
 from generate_sfx_and_bgm import (  # noqa: E402
     gen_alert,
     gen_bgm_inspire,
@@ -705,17 +710,47 @@ def render_video(
     no_voice: bool = False,
     hd: bool = False,
     fps: int = 24,
+    auto_voice: str | None = None,
+    voice_profile: Path | None = None,
+    clone_from: Path | None = None,
+    save_profile: Path | None = None,
+    api_key: str | None = None,
+    speed: float = 1.06,
 ):
     work_dir = out_mp4.parent / f".work_{project_json.stem}"
     work_dir.mkdir(parents=True, exist_ok=True)
     active_json = work_dir / "active-project.json"
+    scene_audio_dir = work_dir / "scene_audio"
+
+    per_scene_audio = None
+    voice_provider = None
+
+    # Auto-synthesize voice directly inside Claude Chat if requested (or when no --voice/--no-voice given)
+    if not no_voice and voice_file is None and (auto_voice or voice_profile or clone_from):
+        synth_res = synth_project_auto(
+            project_json,
+            scene_audio_dir,
+            voice_id=auto_voice,
+            speed=speed,
+            api_key=api_key,
+            voice_profile=voice_profile,
+            clone_from=clone_from,
+            save_profile=save_profile,
+        )
+        voice_provider = synth_res.get("provider")
+        if synth_res.get("mode") == "per_scene":
+            per_scene_audio = synth_res["files"]
+        elif synth_res.get("mode") == "single_batch":
+            voice_file = Path(synth_res["batch_wav"])
 
     project = align_project_offline(
         project_json,
         active_json,
-        work_dir / "scene_audio",
+        scene_audio_dir,
         voice_file=voice_file,
         no_voice=no_voice,
+        per_scene_audio=per_scene_audio,
+        voice_provider=voice_provider,
     )
 
     sfx_dir, bgm_path = ensure_sfx_assets(work_dir / "assets_audio")
@@ -881,8 +916,41 @@ if __name__ == "__main__":
     proj_p = Path(args[0]).resolve()
     out_p = Path(args[1]).resolve()
     voice_p = None
+    auto_v = None
+    prof_p = None
+    clone_p = None
+    save_prof_p = None
+    api_k = os.environ.get("VIENEU_API_KEY")
+    spd = 1.06
     no_v = "--no-voice" in args
     hd_flag = "--hd" in args
     if "--voice" in args:
         voice_p = Path(args[args.index("--voice") + 1]).expanduser().resolve()
-    render_video(proj_p, out_p, voice_file=voice_p, no_voice=no_v, hd=hd_flag)
+    if "--auto-voice" in args:
+        auto_v = args[args.index("--auto-voice") + 1]
+    if "--voice-profile" in args:
+        prof_p = Path(args[args.index("--voice-profile") + 1]).expanduser().resolve()
+    if "--clone-from" in args:
+        clone_p = Path(args[args.index("--clone-from") + 1]).expanduser().resolve()
+    if "--save-profile" in args:
+        save_prof_p = Path(args[args.index("--save-profile") + 1]).expanduser().resolve()
+    if "--api-key" in args:
+        api_k = args[args.index("--api-key") + 1]
+    if "--speed" in args:
+        spd = float(args[args.index("--speed") + 1])
+    # Default to auto-voice (VieNeu v4 Free 48kHz) when no explicit voice mode is specified
+    if not no_v and voice_p is None and prof_p is None and clone_p is None and auto_v is None:
+        auto_v = "auto"
+    render_video(
+        proj_p,
+        out_p,
+        voice_file=voice_p,
+        no_voice=no_v,
+        hd=hd_flag,
+        auto_voice=auto_v,
+        voice_profile=prof_p,
+        clone_from=clone_p,
+        save_profile=save_prof_p,
+        api_key=api_k,
+        speed=spd,
+    )

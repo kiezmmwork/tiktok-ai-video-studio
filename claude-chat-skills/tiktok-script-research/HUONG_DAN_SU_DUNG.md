@@ -16,7 +16,6 @@ Skill này tối ưu **100% cho Claude.ai Chat trên điện thoại / trình du
 2. **Duyệt Báo cáo Research Markdown:** Claude luôn đưa **Bảng Fact-Check có URL** + **3 Phương án Hook** để bạn chọn (`"Chọn Hook 1, xuất JSON"`).
 3. **Nhận trọn bộ đầu vào nối sang skill làm video (`tiktok-ai-video-studio`):**
    - Báo cáo **chấm điểm thang 100** (5 tiêu chí × 20đ).
-   - File **`projects/<slug>.json`** chuẩn cấu trúc.
-   - **Đoạn kịch bản Copy 1 chạm** để bạn dán sang web tạo giọng AI / giọng clone trên điện thoại (như `vieneu.io`, Minimax, ElevenLabs...) hoặc tự đọc 35 giây bằng app Ghi âm → thả file âm thanh vào chat để Claude xuất MP4!
+   - File **`projects/<slug>.json`** chuẩn cấu trúc nối thẳng vào **`tiktok-ai-video-studio`** để Claude **tự tạo giọng AI 48 kHz (hoặc clone giọng ngay trong chat)** và xuất luôn file **`.mp4` 9:16** mà bạn không cần mở bất kỳ website nào khác!
 
-> **Mẹo lưu sổ chống trùng lặp trên Claude.ai:** Tạo 1 **Claude Project** tên *"Kênh TikTok Của Tôi"*, upload file `content_bank.json` vào **Project Knowledge** để mọi cuộc chat mới đều nhớ các tập bạn đã làm!
+> **Mẹo lưu sổ chống trùng lặp & giọng clone trên Claude.ai:** Tạo 1 **Claude Project** tên *"Kênh TikTok Của Tôi"*, upload file `content_bank.json` (và file giọng clone `my_voice.json` ~17 KB nếu có) vào **Project Knowledge** để mọi cuộc chat mới đều nhớ các tập đã làm và tái sử dụng đúng giọng của bạn!

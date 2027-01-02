@@ -1,16 +1,12 @@
-# Proactive Guided Intake Protocol — Claude.ai Chat Edition (Điện Thoại & Web)
+# Proactive Guided Intake Protocol — Claude.ai Chat Edition (100% Tự Động Trong Chat)
 
 Whenever a user triggers `tiktok-ai-video-studio` in **Claude.ai Web / Mobile Chat** without providing all key creative parameters, **ALWAYS ask structured multiple-choice option questions FIRST** in 1 single compact turn before authoring JSON or rendering MP4.
 
 ## Rules for Asking Smartly
 
-1. **Smart Skip (Không hỏi lại thông tin user đã cung cấp)**:
-   - Parse the user's message first (and check if they already uploaded a `.json` script or `.mp3`/`.wav`/`.m4a` voice file!). Skip every question already answered.
-   - Ask all missing questions in **1 single compact turn** with `(Khuyên dùng)` marked first, plus a 1-line quick-reply hint.
-2. **Topic-Specific Dynamic Suggestions**:
-   - Never offer vague generic options for Q2 (Content Angle / Open Loop). Dynamically tailor Option A/B/C to the exact indicator, app, or niche the user mentioned!
-3. **Zero-Network Honesty**:
-   - NEVER suggest running `edge-tts`, `setup_vieneu.sh`, `voice_bank.py`, or `npm install` in Claude.ai Chat — bash has no outbound internet. Always present the 3 smooth offline/mobile voice options below!
+1. **Smart Skip**: Parse the user's message & attached files first (e.g., if they already attached a `.json` voice profile or audio file, skip Q4!). Ask ONLY missing questions in **1 single compact turn** with `(Khuyên dùng)` marked first.
+2. **Topic-Specific Dynamic Suggestions**: Dynamically tailor Q2 (Hook + Open Loop) to the user's exact topic.
+3. **NEVER Send User to an External Website for Voice**: Claude handles voice search, synthesis, and cloning directly inside chat via `scripts/claude_voice_engine.py` & `scripts/render_sandbox_video.py`!
 
 ---
 
@@ -34,13 +30,14 @@ Whenever a user triggers `tiktok-ai-video-studio` in **Claude.ai Web / Mobile Ch
 - **B.** Người đã có kinh nghiệm — đi thẳng thông số kỹ thuật, sắc gọn, giọng chuyên gia
 - **C.** Đánh thẳng nỗi đau / Cảnh báo mạnh — Hook gây tò mò & ngắt nhịp cao (High-Retention)
 
-### Q4. Cách thêm giọng nói trên điện thoại / trình duyệt Web (100% Không Bị Chặn Mạng)?
-- **A. (Khuyên dùng — Giọng AI 3 miền hoặc Giọng Clone dùng đi dùng lại miễn phí trên điện thoại)**
-  Claude xuất sẵn đoạn lời thoại chuẩn dấu nghỉ `.` → bạn copy 1 chạm, dán vào web giọng AI trên trình duyệt điện thoại (ví dụ **VieNeu Web `vieneu.io`** — 33 giọng 3 miền & lưu giọng clone tái sử dụng trong tài khoản web, hoặc **Minimax / ElevenLabs Free / Vbee** với giọng của bạn hoặc giọng được cấp phép) → tải `.mp3`/`.wav` rồi **thả vào khung chat này** để Claude tự cắt khớp cảnh & xuất MP4!
-- **B. (Miễn phí 100% — Thu âm giọng thật 1 lượt trên điện thoại)**
-  Claude xuất phiếu đọc 8 câu (~35s) → bạn bấm app Ghi âm điện thoại đọc 1 lượt rồi **thả file `.m4a` vào khung chat này** → Claude tự lọc tạp âm chuẩn phòng thu, cắt khớp từng cảnh & xuất MP4!
-- **C. (Xem trước bản nháp hình ảnh ngay — Chưa cần file giọng)**
-  Claude render ngay bản nháp MP4 đầy đủ hình ảnh động, phụ đề vàng, 7 SFX & nhạc nền trong ~25 giây để bạn duyệt trước; duyệt xong chỉ cần thả file giọng vào là ghép lại ngay!
+### Q4. Chọn Giọng Đọc (Claude TỰ TẠO 100% NGAY TRONG KHUNG CHAT — Không Cần Mở Web Ngoài)?
+- **A. (Khuyên dùng — 700+ Giọng AI 48 kHz 3 Miền Miễn Phí, Không Cần Tài Khoản)**
+  Claude tự gọi VieNeu v4 Free ngay trong chat để đọc từng cảnh và ghép MP4 luôn! Bạn chọn nhanh vùng/giới tính: **Nữ Bắc (`ban-mai`) · Nam Bắc · Nữ Nam · Nam Nam · Trung** *(hoặc bảo Claude đề xuất 4 giọng thật để chọn!)*.
+- **B. Dùng lại giọng đã Clone lưu trong Claude Project (`my_voice.json` ~17 KB)**
+  Claude tự nạp file `.json` trong Project và đọc toàn bộ video bằng chính giọng đã clone đó.
+- **C. Clone & Lưu một giọng mới ngay trong khung chat**
+  Bạn chỉ cần thả 1 file ghi âm/video 4–6 giây (giọng của bạn hoặc giọng được cấp phép) vào đây → Claude tự clone, tự xuất file **`17 KB` `.json`** để bạn lưu vào Project dùng đi dùng lại mãi mãi, và đọc luôn video này!
+- **D. Ghép trực tiếp file thu âm thật của bạn** (thả file `.m4a` ~35s vào chat → Claude tự lọc ồn phòng thu & cắt khớp từng cảnh).
 
 ### Q5. Tài sản minh họa, Kênh CTA (`@handle`) & Tuân thủ chính sách?
 - **A. (Khuyên dùng)** Biểu đồ vàng `XAUUSD` (`5m`) + Tự bật dòng miễn trừ trách nhiệm (*"Nội dung hướng dẫn, không phải lời khuyên đầu tư"*) + Nhập `@handle` kênh của bạn
@@ -52,4 +49,4 @@ Whenever a user triggers `tiktok-ai-video-studio` in **Claude.ai Web / Mobile Ch
 ## Quick-Reply Hint
 
 End the option menu with one short line:
-> *Bạn chỉ cần trả lời gọn (ví dụ: **`1A, 2A, 3A, 4A, kênh @tenkenh`**) hoặc nhắn **`Mặc định`** để mình chạy ngay!*
+> *Bạn chỉ cần trả lời gọn (ví dụ: **`1A, 2A, 3A, 4A (nữ Bắc), kênh @tenkenh`**) hoặc nhắn **`Mặc định`** để mình tự tạo giọng và xuất MP4 ngay!*

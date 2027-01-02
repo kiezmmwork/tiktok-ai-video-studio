@@ -4,28 +4,27 @@ Hệ thống tự động hóa trọn gói từ **Nghiên cứu chủ đề & vi
 
 ---
 
-## Cách 1: Dùng Trên Claude.ai Chat — Điện Thoại / Web (KHÔNG Cần Máy Tính — Khuyên Dùng)
+## Cách 1: Dùng Trên Claude.ai Chat — Điện Thoại / Web (100% Tự Động Trong Chat, KHÔNG Mở Web Ngoài)
 
-Bộ 2 file `.zip` dưới đây được thiết kế **riêng cho sandbox khép kín không có mạng của Claude.ai**:
-- **Không cần máy tính, không cần `npm install`, không cần `edge-tts`, không bao giờ bị treo hay chặn mạng!**
-- Tích hợp sẵn **Pure-Python + Pillow + FFmpeg 9:16 Renderer** (`render_sandbox_video.py`), **font tiếng Việt `BeVietnamPro`** có sẵn trong ZIP, **7 hiệu ứng SFX + nhạc nền tự tổng hợp offline**, phụ đề highlight vàng, chuyển cảnh whip-pan, và **bộ lọc âm + cắt khớp giọng đọc offline (`silencedetect`)**.
+Bộ 2 file `.zip` dưới đây được thiết kế **riêng cho Claude.ai Web & Điện thoại (không cần máy tính, không cần MCP, không cần đi ra mở website tạo giọng bên ngoài)**:
+- **Claude tự tìm & sinh giọng 48 kHz ngay trong khung chat:** Tích hợp sẵn `scripts/claude_voice_engine.py` kết nối trực tiếp **VieNeu v4 Free API** (**700+ giọng AI tiếng Việt 3 miền 48 kHz**, không cần tài khoản/API key, miễn phí `3.000` ký tự/ngày ≈ 3–4 video/ngày), hỗ trợ cả **clone & lưu giọng vĩnh viễn (`~17 KB` `.json`) ngay trong khung chat**!
+- **Pure-Python + Pillow + FFmpeg 9:16 Renderer (`render_sandbox_video.py`):** Không cần `npm install` hay Remotion; tích hợp sẵn font tiếng Việt `BeVietnamPro`, 6 dạng phân cảnh, 7 SFX + nhạc nền không bản quyền, phụ đề highlight vàng, xuất MP4 trong ~30 giây.
 
-### Tải & Cài 2 Skill trong 30 giây:
+### Thiết Lập 1 Lần Duy Nhất Trong Claude.ai (30 Giây):
 1. Tải 2 file `.zip` trực tiếp về điện thoại / máy:
    - **Skill 1 (Tiền kỳ — Nghiên cứu & Kịch bản):** [`dist/tiktok-script-research-claude.zip`](https://github.com/kiezmmwork/tiktok-ai-video-studio/raw/main/dist/tiktok-script-research-claude.zip)
-   - **Skill 2 (Sản xuất — Dựng video MP4 9:16):** [`dist/tiktok-ai-video-studio-claude.zip`](https://github.com/kiezmmwork/tiktok-ai-video-studio/raw/main/dist/tiktok-ai-video-studio-claude.zip)
-2. Mở **Claude.ai** (trên trình duyệt điện thoại hoặc desktop) → **Settings → Capabilities → Skills → Upload skill** → tải lần lượt 2 file `.zip` trên lên và bật **ON**.
-3. *(Mẹo giữ trí nhớ dài hạn)* Tạo 1 **Claude Project** tên `TikTok Studio` → sau mỗi tập, lưu file `content_bank.json` vào **Project Knowledge** để mọi cuộc chat sau tự tránh trùng chủ đề & nối tiếp tập sau (Open Loop)!
+   - **Skill 2 (Sản xuất — Tự tạo giọng + Dựng video MP4 9:16):** [`dist/tiktok-ai-video-studio-claude.zip`](https://github.com/kiezmmwork/tiktok-ai-video-studio/raw/main/dist/tiktok-ai-video-studio-claude.zip)
+2. Mở **Claude.ai** → **Settings → Capabilities → Skills → Upload skill** → tải 2 file `.zip` lên và bật **ON**.
+3. **Bật 1 công tắc để Claude tự gọi giọng (chỉ làm 1 lần):**
+   - Trong **Settings → Capabilities → Code execution and file creation** → bật **ON: `Allow network egress`** → chọn **`All domains`** *(hoặc thêm `api.vieneu.io`, và `github.com`, `huggingface.co` nếu muốn Claude tự clone giọng ngay trong chat)*.
+4. *(Mẹo giữ trí nhớ dài hạn)* Tạo 1 **Claude Project** tên `TikTok Studio` → lưu `content_bank.json` (và file giọng clone `my_voice.json` ~17 KB nếu có) vào **Project Knowledge** để mọi chat sau tự nhớ lịch sử & tái sử dụng đúng giọng của bạn!
 
-### Quy Trình 3 Bước Làm Video Ngay Trên Điện Thoại (Không Bao Giờ Bị Chặn Giọng):
-1. **Bước 1 — Nghiên cứu & Chốt Kịch Bản (`tiktok-script-research`):**
-   Nhắn chủ đề (hoặc dán link/ghi chú đối thủ) → Claude tự dùng **Web Search** kiểm chứng thông số/tác giả có link nguồn thật → trả về **Báo cáo + 3 phương án Hook** → bạn chọn Hook ưng ý → Claude xuất `projects/<slug>.json` (chấm điểm QC 100 điểm) + **khối lời thoại 1 chạm copy**.
-2. **Bước 2 — Tạo / Chọn Giọng Đọc Miễn Phí (3 Cách Linh Hoạt):**
-   - **Cách A (Giọng AI 3 miền / Giọng Clone tái sử dụng miễn phí trên web điện thoại):** Copy khối lời thoại 1 chạm → dán vào web TTS trên trình duyệt điện thoại như **VieNeu Web (`vieneu.io`)** (33 giọng Bắc-Trung-Nam & lưu giọng clone tái sử dụng trong tài khoản web), **Minimax / ElevenLabs Free / Vbee** → tải `.mp3`/`.wav` rồi **thả vào khung chat Claude**.
-   - **Cách B (Giọng thu âm thật 100% miễn phí):** Mở app Ghi âm trên điện thoại đọc 1 lượt ~35 giây → **thả file `.m4a` vào khung chat Claude**.
-   - **Cách C (Xem trước bản nháp ngay):** Bảo Claude render bản nháp hình ảnh + chữ động + 7 SFX + nhạc nền (`--no-voice`) trong ~25 giây để duyệt trước, rồi thả giọng vào ghép sau!
-3. **Bước 3 — Xuất MP4 9:16 Tải Về Điện Thoại (`tiktok-ai-video-studio`):**
-   Claude tự chạy `render_sandbox_video.py` (100% offline trong ~25 giây) → lọc tạp âm phòng thu, cắt khớp từng cảnh, dựng 6 loại đồ họa vector/ảnh thật, ghép phụ đề vàng + 7 SFX + nhạc nền → trả file **`.mp4` 9:16** để bạn bấm tải thẳng về máy đăng TikTok!
+### Quy Trình 100% Khép Kín Ngay Trong Khung Chat Claude:
+1. **Bước 1 (`tiktok-script-research`):** Nhắn chủ đề → Claude tự dùng **Web Search** fact-check có link nguồn thật → đưa **3 phương án Hook** → bạn chọn Hook → Claude xuất `projects/<slug>.json` chuẩn 100 điểm.
+2. **Bước 2 (`tiktok-ai-video-studio` — 1 Lệnh Ra Luôn Video Có Tiếng):**
+   - **Giọng AI 48 kHz 3 miền (Mặc định):** Chọn Nam/Nữ Bắc–Trung–Nam (hoặc để Claude đề xuất 4 giọng thật từ 700+ giọng) → Claude tự gọi API sinh tiếng từng cảnh, trộn 7 SFX + nhạc nền, dựng 9:16 MP4 và trả thẳng file tải về!
+   - **Clone & tái sử dụng giọng ngay trong chat:** Thả 1 file giọng mẫu 4–6 giây vào khung chat → Claude tự clone, tự xuất file **`17 KB` `my_voice.json`** (lưu vào Project Knowledge dùng mãi mãi) và đọc luôn toàn bộ video!
+   - **Giọng thu âm thật:** Hoặc thả file `.m4a` đọc sẵn (~35s) để Claude lọc ồn phòng thu và cắt khớp tự động.
 
 *(Mỗi file `.zip` đều đóng gói sẵn file `HUONG_DAN_SU_DUNG.md` tiếng Việt kèm mẫu prompt nhanh.)*
 

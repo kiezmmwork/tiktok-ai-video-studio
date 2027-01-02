@@ -226,13 +226,40 @@ def align_project_offline(
     work_audio_dir: Path,
     voice_file: Path | None = None,
     no_voice: bool = False,
+    per_scene_audio: dict[str, str] | None = None,
+    voice_provider: str | None = None,
 ) -> dict:
     project = json.loads(project_json.read_text(encoding="utf-8"))
     scenes = project.get("scenes", [])
     work_audio_dir.mkdir(parents=True, exist_ok=True)
     total_ms = 0
 
-    if voice_file and not no_voice:
+    if per_scene_audio and not no_voice:
+        for idx, sc in enumerate(scenes):
+            sid = sc["id"]
+            pad = 500 if idx == len(scenes) - 1 else 140
+            raw_p = Path(per_scene_audio[sid])
+            sc_wav = work_audio_dir / f"{sid}_padded.wav"
+            # Add gentle tail pause so scene transitions breathe naturally
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-loglevel", "error",
+                    "-i", str(raw_p),
+                    "-af", f"apad=pad_dur={pad / 1000.0:.3f}",
+                    "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le",
+                    str(sc_wav),
+                ],
+                check=True,
+            )
+            dur_ms = probe_duration_ms(sc_wav)
+            sc["audioFile"] = str(sc_wav)
+            sc["durationMs"] = dur_ms
+            sc["subtitles"] = build_subtitles(sc["narration"], dur_ms, sc.get("highlightWords", []), pad_tail_ms=pad)
+            clamp_scene_cues(sc, dur_ms)
+            total_ms += dur_ms
+            print(f"  [{idx+1}/{len(scenes)}] {sid:<20} -> {dur_ms/1000:.2f}s | {len(sc['subtitles'])} pills")
+        project.setdefault("voice", {})["provider"] = voice_provider or "vieneu-v4-auto"
+    elif voice_file and not no_voice:
         mastered = work_audio_dir / "_mastered_full.wav"
         print(f"==> Mastering uploaded voice offline: {voice_file.name}")
         master_audio(voice_file, mastered, enhance=True)
@@ -254,7 +281,7 @@ def align_project_offline(
             total_ms += dur_ms
             print(f"  [{idx+1}/{len(scenes)}] {sid:<20} -> {dur_ms/1000:.2f}s | {len(sc['subtitles'])} pills")
         mastered.unlink(missing_ok=True)
-        project.setdefault("voice", {})["provider"] = "uploaded-voice-offline"
+        project.setdefault("voice", {})["provider"] = voice_provider or "uploaded-voice-offline"
     else:
         for idx, sc in enumerate(scenes):
             sid = sc["id"]
@@ -279,7 +306,7 @@ def align_project_offline(
 
     out_active_json.parent.mkdir(parents=True, exist_ok=True)
     out_active_json.write_text(json.dumps(project, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"✓ Offline alignment complete: {total_ms/1000:.2f}s -> {out_active_json}")
+    print(f"✓ Alignment complete: {total_ms/1000:.2f}s -> {out_active_json}")
     return project
 
 

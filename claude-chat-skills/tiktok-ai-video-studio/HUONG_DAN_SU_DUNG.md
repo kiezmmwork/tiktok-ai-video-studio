@@ -1,30 +1,25 @@
-# Hướng Dẫn Sử Dụng `tiktok-ai-video-studio` Trên Claude.ai Chat (Điện Thoại / Web — Không Cần Máy Tính)
+# Hướng Dẫn Dùng `tiktok-ai-video-studio` Trên Claude.ai Chat (100% Tự Động Trong Chat — Không Mở Web Ngoài)
 
-Bản skill này được tối ưu **100% riêng cho Claude.ai Chat (trình duyệt web & app điện thoại)**:
-- **Không cần máy tính, không cần gõ dòng lệnh terminal, không bao giờ bị lỗi chặn mạng `edge-tts` hay `npm install`!**
-- Chạy hoàn toàn bằng **Python + Pillow + FFmpeg** sẵn có trong hộp cát Claude.ai, đã **nhúng sẵn font tiếng Việt `BeVietnamPro`** và **7 hiệu ứng SFX + nhạc nền không bản quyền**.
+> **Bạn không cần máy tính, không cần MCP, không cần mở bất kỳ website tạo giọng nào khác!** Claude tự tra cứu **700+ giọng AI 48 kHz tiếng Việt 3 miền**, tự sinh lời đọc từng cảnh (hoặc tự clone giọng từ đoạn 5 giây bạn thả vào chat), tự ghép 7 SFX + nhạc nền + phụ đề vàng và trả thẳng file **`.mp4` 9:16** để tải về điện thoại.
 
----
+## Thiết Lập 1 Lần Duy Nhất Trong Claude.ai (15 Giây)
+1. **Tải 2 Skill lên Claude.ai:** Vào **Settings → Capabilities → Skills → Upload skill** → tải 2 file `.zip` (`tiktok-script-research-claude.zip` & `tiktok-ai-video-studio-claude.zip`) và bật **ON**.
+2. **Bật kết nối để Claude tự tạo giọng (chỉ làm 1 lần):**
+   - Vào **Claude.ai → Settings → Capabilities → Code execution and file creation**
+   - Bật **ON**: **`Allow network egress`**
+   - Chọn **`All domains`** *(hoặc thêm `api.vieneu.io` cho 700+ giọng AI miễn phí; thêm `github.com`, `huggingface.co` nếu muốn Claude tự clone giọng ngay trong chat)*
+   - Mở 1 cuộc trò chuyện mới → xong! Từ giờ bạn không bao giờ phải rời khỏi Claude.ai nữa!
 
-## Cách Làm 1 Video Hoàn Chỉnh Ngay Trên Điện Thoại (3 Bước)
+## 4 Chế Độ Giọng Đọc Ngay Trong Khung Chat
+1. **700+ Giọng AI 48 kHz 3 Miền Miễn Phí (Mặc định — Không cần tài khoản):** Claude tự gọi VieNeu v4 Free (`3.000` ký tự/ngày ≈ 3–4 video TikTok miễn phí mỗi ngày), tự gợi ý giọng Nam/Nữ Bắc–Trung–Nam và tự xuất tiếng + MP4 trong 1 lệnh!
+2. **Clone Giọng Mới & Lưu Dùng Mãi Mãi Ngay Trong Chat:** Thả 1 file ghi âm/video 4–6 giây (giọng bạn hoặc giọng được cấp phép) vào khung chat → Claude tự clone, tự xuất file profile nhỏ **`~17 KB` (`my_voice.json`)** → bạn lưu file `17 KB` này vào **Claude Project Knowledge** → mọi video sau chỉ cần nhắn *"dùng giọng `my_voice.json`"* là Claude tự đọc!
+3. **Dùng VieNeu API Key riêng (nếu bạn làm > 4 video/ngày):** Truyền key `vn_sk_...` hoặc dùng sẵn ID giọng `clone_...` trên tài khoản VieNeu của bạn.
+4. **Ghép trực tiếp file ghi âm thật (~35s):** Thả file `.m4a` ghi âm vào chat → Claude tự lọc ồn phòng thu và cắt khớp từng cảnh.
 
-### Bước 1: Nhắn ngắn gọn yêu cầu vào Claude.ai Chat
-Ví dụ:
-> *"Dùng skill `tiktok-ai-video-studio` làm video hướng dẫn cài chỉ báo RSI trên TradingView điện thoại."*
-
-Claude sẽ **chủ động hỏi chọn nhanh 1 lượt** (Format · Góc nội dung & Tập sau · Văn phong · Cách thêm giọng · Kênh `@handle`). Bạn chỉ cần nhắn gọn kiểu: **`1A, 2A, 3A, 4A, kênh @tenkenh`**.
-
-### Bước 2: Lấy giọng nói (3 cách miễn phí 100% không bao giờ bị chặn)
-
-* **Cách A — Giọng AI 48 kHz hoặc Giọng Clone lưu tái sử dụng trên điện thoại (Khuyên dùng):**
-  1. Claude xuất sẵn **đoạn kịch bản chuẩn dấu nghỉ** để bạn copy 1 chạm.
-  2. Mở trình duyệt điện thoại vào web tạo giọng miễn phí hỗ trợ tiếng Việt & lưu giọng clone (ví dụ **VieNeu Web `vieneu.io`** — có 33 giọng 3 miền & lưu giọng clone trong tài khoản để dùng lại mọi video sau, hoặc **Minimax / ElevenLabs Free / Vbee**).
-  3. Dán kịch bản → chọn giọng AI nam/nữ hoặc **giọng đã clone lưu sẵn trên web** → tải file `.mp3`/`.wav` về điện thoại → **đính kèm thẳng vào khung chat Claude.ai**!
-* **Cách B — Giọng thu âm thật của chính bạn (Miễn phí 100%, độ tin cậy cao nhất):**
-  1. Mở app **Ghi âm (Voice Memos)** trên điện thoại, đọc 1 lèo 8 câu (~35 giây, nghỉ nhẹ ~0.3s giữa mỗi câu).
-  2. Đính kèm file `.m4a`/`.mp3` vào khung chat Claude.ai — hệ thống tự lọc ồn phòng thu & tự cắt khớp 8 phân cảnh!
-* **Cách C — Render bản nháp hình ảnh + nhạc + 7 SFX trước:**
-  1. Nhắn *"Render trước bản nháp chưa cần giọng"* → Claude xuất ngay file MP4 sau ~25 giây để bạn duyệt trước, lúc nào có file giọng chỉ cần thả vào chat là ghép lại ngay!
-
-### Bước 3: Tải file MP4 về điện thoại & Đăng TikTok / Reels / Shorts
-Claude tự chạy `render_sandbox_video.py` trong hộp cát (chỉ ~25–30 giây) và trả trực tiếp **file `.mp4` (9:16, có đầy đủ giọng + phụ đề tô vàng + 7 SFX + nhạc nền + pháo giấy)** để bạn bấm tải ngay về điện thoại!
+## Mẫu Prompt Nhanh Trong Claude.ai Chat
+- **Làm tự động trọn gói với giọng AI:**
+  > `Dùng skill tiktok-ai-video-studio, làm video hướng dẫn cài chỉ báo SuperTrend trên TradingView điện thoại, đề xuất cho tôi 4 giọng nữ miền Bắc rồi xuất MP4 9:16 luôn, kênh @tenkenhcuaban.`
+- **Clone giọng ngay trong chat & xuất video luôn:**
+  > *(Đính kèm file giọng 5 giây vào chat)* `Dùng skill tiktok-ai-video-studio, clone giọng từ file này lưu thành my_voice.json rồi xuất luôn video MP4 9:16 cho kịch bản vừa chốt.`
+- **Tái sử dụng giọng đã lưu trong Project:**
+  > `Dùng skill tiktok-ai-video-studio, xuất video MP4 từ kịch bản vừa rồi bằng giọng my_voice.json đã lưu trong Project.`

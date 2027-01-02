@@ -35,7 +35,7 @@ Whenever the user invokes `tiktok-script-research` in **Claude.ai Web / Mobile C
 - **C.** **Giải thích chuyên sâu 45–60 giây** (~170–220 từ, hướng dẫn kỹ từng bước)
 
 ### Q5. Mức độ bàn giao & Kênh áp dụng?
-- **A. (Khuyên dùng)** Xuất trọn bộ nối thẳng sang `tiktok-ai-video-studio`: **Báo cáo Fact-Check + `projects/<slug>.json` chuẩn QC 100 điểm + Đoạn lời thoại 1 chạm copy (dán web giọng AI / đọc ghi âm điện thoại)**
+- **A. (Khuyên dùng)** Xuất trọn bộ nối thẳng sang `tiktok-ai-video-studio`: **Báo cáo Fact-Check + `projects/<slug>.json` chuẩn QC 100 điểm** để Claude tự tạo giọng 48 kHz và xuất video MP4 9:16 ngay trong khung chat!
 - **B.** Chỉ xuất **bản thảo lời thoại 8 câu (text)** để bạn duyệt câu chữ trước — duyệt xong mới đóng gói sang `projects/<slug>.json`
 *(Kèm tên kênh `@handle` của bạn; tự động thêm disclaimer an toàn chính sách TikTok nếu thuộc ngách tài chính/trading).*
 

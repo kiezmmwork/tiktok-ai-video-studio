@@ -50,4 +50,4 @@ Once approved:
 3. Present:
    - The 100-point scorecard,
    - Downloadable `projects/<slug>.json` & updated `content_bank.json`,
-   - **1-Tap Copy Script Block** (optimized with clean `.` pauses for pasting into mobile web AI/cloned voice tools like `vieneu.io` / Minimax / ElevenLabs Free, OR reading 1 take in phone Voice Memos!) ready to hand straight into **`tiktok-ai-video-studio`**!
+   - Direct handoff prompt so **`tiktok-ai-video-studio`** immediately auto-synthesizes 48 kHz Vietnamese AI voice (or cloned voice) and renders the 9:16 MP4 right inside this same Claude chat — without leaving Claude!
