@@ -76,19 +76,32 @@ def split_into_subtitle_chunks(
     return chunks
 
 
+def clean_display_text(text: str) -> str:
+    """Strip inline markdown emphasis (**...**) and voice cue tags ([hắng giọng]) before subtitle display."""
+    s = re.sub(r"\*\*([^*]+)\*\*", r"\1", text)
+    s = re.sub(r"\[[^\]]{1,24}\]\s*", "", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
 def build_subtitles(
-    narration: str, total_dur_ms: int, highlight_words: list[str], pad_tail_ms: int = 130
+    narration: str,
+    total_dur_ms: int,
+    highlight_words: list[str],
+    pad_tail_ms: int = 130,
+    pad_lead_ms: int = 0,
 ) -> list[dict]:
-    chunks = split_into_subtitle_chunks(narration, highlight_words=highlight_words, max_words=6)
-    effective_ms = max(400, total_dur_ms - pad_tail_ms)
+    clean_narration = clean_display_text(narration)
+    chunks = split_into_subtitle_chunks(clean_narration, highlight_words=highlight_words, max_words=6)
+    effective_ms = max(400, total_dur_ms - pad_lead_ms - pad_tail_ms)
     weights = [max(4.0, len(re.sub(r"\s+", "", c)) + c.count(" ") * 1.2) for c in chunks]
     total_w = sum(weights) or 1.0
-    cursor = 0.0
+    cursor = float(pad_lead_ms)
+    end_cap = pad_lead_ms + effective_ms
     out = []
     for i, (chunk, w) in enumerate(zip(chunks, weights)):
         s_ms = int(round(cursor))
         cursor += (w / total_w) * effective_ms
-        e_ms = effective_ms if i == len(chunks) - 1 else int(round(cursor))
+        e_ms = end_cap if i == len(chunks) - 1 else int(round(cursor))
         out.append({
             "text": chunk,
             "startMs": s_ms,
@@ -261,13 +274,13 @@ def align_project_offline(
             dur_ms = probe_duration_ms(sc_wav)
             sc["audioFile"] = str(sc_wav)
             sc["durationMs"] = dur_ms
-            clean_narr = re.sub(r"\*\*([^*]+)\*\*", r"\1", sc["narration"])
-            clean_narr = re.sub(r"\[[^\]]{1,24}\]\s*", "", clean_narr).strip()
-            sc["subtitles"] = build_subtitles(clean_narr, dur_ms, sc.get("highlightWords", []), pad_tail_ms=pad_after)
-            if pad_before > 0:
-                for sub in sc["subtitles"]:
-                    sub["startMs"] = min(dur_ms, sub["startMs"] + pad_before)
-                    sub["endMs"] = min(dur_ms, sub["endMs"] + pad_before)
+            sc["subtitles"] = build_subtitles(
+                sc["narration"],
+                dur_ms,
+                sc.get("highlightWords", []),
+                pad_tail_ms=pad_after,
+                pad_lead_ms=pad_before,
+            )
             clamp_scene_cues(sc, dur_ms)
             total_ms += dur_ms
             print(f"  [{idx+1}/{len(scenes)}] {sid:<20} -> {dur_ms/1000:.2f}s (lead={pad_before}ms, tail={pad_after}ms) | {len(sc['subtitles'])} pills")

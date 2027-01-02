@@ -518,15 +518,41 @@ def render_phone_screen(
         sz = float(vis.get("startZoomSec", 0.6))
         zp = ease_out_cubic((local_sec - sz) / 0.45) if local_sec >= sz else 0.0
         if fb and zp > 0.01:
-            fx0 = int((fb["xPct"] / 100.0) * pw)
-            fy0 = int((fb["yPct"] / 100.0) * ph)
-            fx1 = int(((fb["xPct"] + fb["wPct"]) / 100.0) * pw)
-            fy1 = int(((fb["yPct"] + fb["hPct"]) / 100.0) * ph)
-            ov = Image.new("RGBA", (pw, ph), (6, 10, 20, int(140 * zp)))
-            ImageDraw.Draw(ov).rectangle([fx0, fy0, fx1, fy1], fill=(0, 0, 0, 0))
+            fx0 = (fb["xPct"] / 100.0) * pw
+            fy0 = (fb["yPct"] / 100.0) * ph
+            fx1 = ((fb["xPct"] + fb["wPct"]) / 100.0) * pw
+            fy1 = ((fb["yPct"] + fb["hPct"]) / 100.0) * ph
+
+            # Real smooth zoom into focusBox center using zoomScale (DEFECT-07 fix)
+            target_zoom = max(1.0, min(1.65, float(vis.get("zoomScale", 1.3))))
+            cur_scale = 1.0 + (target_zoom - 1.0) * zp
+            if cur_scale > 1.01:
+                cx = (fx0 + fx1) / 2.0
+                cy = (fy0 + fy1) / 2.0
+                cw = pw / cur_scale
+                ch = ph / cur_scale
+                left = max(0.0, min(pw - cw, cx - cw / 2.0))
+                top = max(0.0, min(ph - ch, cy - ch / 2.0))
+                cropped = screen.crop((int(left), int(top), int(left + cw), int(top + ch)))
+                screen = cropped.resize((pw, ph), Image.Resampling.LANCZOS)
+                # Remap focusBox into zoomed coordinates
+                fx0 = (fx0 - left) * cur_scale
+                fy0 = (fy0 - top) * cur_scale
+                fx1 = (fx1 - left) * cur_scale
+                fy1 = (fy1 - top) * cur_scale
+
+            ix0, iy0 = max(0, int(fx0)), max(0, int(fy0))
+            ix1, iy1 = min(pw, int(fx1)), min(ph, int(fy1))
+            ov = Image.new("RGBA", (pw, ph), (6, 10, 20, int(145 * zp)))
+            ImageDraw.Draw(ov).rectangle([ix0, iy0, ix1, iy1], fill=(0, 0, 0, 0))
             screen = Image.alpha_composite(screen, ov)
             col_map = {"gold": GOLD, "red": RED, "green": GREEN, "blue": BLUE}
-            ImageDraw.Draw(screen).rounded_rectangle([fx0, fy0, fx1, fy1], radius=int(16 * S), outline=col_map.get(fb.get("color", "gold"), GOLD), width=max(2, int(6 * S)))
+            ImageDraw.Draw(screen).rounded_rectangle(
+                [ix0, iy0, ix1, iy1],
+                radius=int(16 * S),
+                outline=col_map.get(fb.get("color", "gold"), GOLD),
+                width=max(2, int(6 * S)),
+            )
 
     elif kind == "concept_cards":
         screen = Image.new("RGBA", (pw, ph), (15, 23, 42, 255))
@@ -540,13 +566,28 @@ def render_phone_screen(
             off_x = int((1.0 - pop) * 60 * S)
             acc = accent_map.get(card.get("accent", "gold"), GOLD)
             cx0, cy0, cx1, cy1 = int(36 * S) + off_x, cy, pw - int(36 * S) + off_x, cy + int(172 * S)
-            draw.rounded_rectangle([cx0, cy0, cx1, cy1], radius=int(24 * S), fill=(30, 41, 59, 240), outline=(51, 65, 85, 255), width=max(1, int(2 * S)))
+            draw.rounded_rectangle([cx0, cy0, cx1, cy1], radius=int(24 * S), fill=(30, 41, 59, 255), outline=(51, 65, 85, 255), width=max(1, int(2 * S)))
             draw.rounded_rectangle([cx0, cy0, cx0 + int(12 * S), cy1], radius=int(6 * S), fill=acc)
-            draw.rounded_rectangle([cx0 + int(30 * S), cy0 + int(46 * S), cx0 + int(106 * S), cy0 + int(122 * S)], radius=int(18 * S), fill=(acc[0], acc[1], acc[2], 55))
-            draw.text((cx0 + int(48 * S), cy0 + int(62 * S)), str(card.get("icon", "✦"))[:3], font=fonts.get(32, True), fill=acc)
-            draw.text((cx0 + int(128 * S), cy0 + int(34 * S)), card.get("title", "")[:34], font=fonts.get(30, True), fill=WHITE)
+
+            # High-contrast blended dark-tinted icon square + centered bright icon label (DEFECT-03 fix)
+            bx0, by0 = cx0 + int(28 * S), cy0 + int(44 * S)
+            bx1, by1 = cx0 + int(110 * S), cy0 + int(126 * S)
+            bg_tint = (
+                int(30 * 0.78 + acc[0] * 0.22),
+                int(41 * 0.78 + acc[1] * 0.22),
+                int(59 * 0.78 + acc[2] * 0.22),
+                255,
+            )
+            draw.rounded_rectangle([bx0, by0, bx1, by1], radius=int(18 * S), fill=bg_tint, outline=acc, width=max(2, int(2.5 * S)))
+            icon_txt = str(card.get("icon", "✦"))[:3]
+            f_ico = fonts.get(28 if len(icon_txt) >= 3 else 34, True)
+            ib = draw.textbbox((0, 0), icon_txt, font=f_ico)
+            iw, ih = ib[2] - ib[0], ib[3] - ib[1]
+            draw.text(((bx0 + bx1 - iw) / 2.0, (by0 + by1 - ih) / 2.0 - int(3 * S)), icon_txt, font=f_ico, fill=WHITE)
+
+            draw.text((cx0 + int(130 * S), cy0 + int(34 * S)), card.get("title", "")[:34], font=fonts.get(30, True), fill=WHITE)
             if card.get("subtitle"):
-                draw.text((cx0 + int(128 * S), cy0 + int(90 * S)), card["subtitle"][:42], font=fonts.get(23, False), fill=(203, 213, 225))
+                draw.text((cx0 + int(130 * S), cy0 + int(90 * S)), card["subtitle"][:44], font=fonts.get(23, False), fill=(203, 213, 225))
             cy += int(198 * S)
 
     return screen
@@ -573,6 +614,31 @@ def draw_centered_text(draw: ImageDraw.ImageDraw, text: str, center_x: float, y:
     draw.text((center_x - tw / 2.0, y), text, font=font, fill=fill)
 
 
+def fit_subtitle_font(
+    draw: ImageDraw.ImageDraw,
+    parts: list[str],
+    max_inner_w: int,
+    fonts: FontCache,
+    start_size: int = 46,
+    min_size: int = 22,
+) -> tuple[ImageFont.FreeTypeFont, list[tuple[str, int]], int]:
+    """Auto-shrink subtitle font size so even long 6-word bilingual chunks fit cleanly inside the pill."""
+    for sz in range(start_size, min_size - 1, -2):
+        f = fonts.get(sz, True)
+        widths = []
+        tot = 0
+        for p in parts:
+            if not p:
+                continue
+            bb = draw.textbbox((0, 0), p, font=f)
+            pw = bb[2] - bb[0]
+            widths.append((p, pw))
+            tot += pw
+        if tot <= max_inner_w or sz == min_size:
+            return f, widths, tot
+    return fonts.get(min_size, True), [], 0
+
+
 def draw_highlighted_subtitle(
     canvas: Image.Image,
     chunk: dict,
@@ -589,21 +655,17 @@ def draw_highlighted_subtitle(
     else:
         parts = [text]
 
-    font = fonts.get(46, True)
+    pad_x = int(34 * S)
+    max_box_w = int(940 * S)
+    max_inner_w = max_box_w - pad_x * 2
     tmp_draw = ImageDraw.Draw(canvas)
-    total_w = 0
-    seg_info = []
-    for p in parts:
-        if not p:
-            continue
-        is_hit = any(p.lower() == k.lower() for k in kws)
-        bb = tmp_draw.textbbox((0, 0), p, font=font)
-        pw = bb[2] - bb[0]
-        seg_info.append((p, pw, GOLD if is_hit else WHITE))
-        total_w += pw
+    font, raw_segs, total_w = fit_subtitle_font(tmp_draw, parts, max_inner_w, fonts, start_size=46, min_size=22)
+    seg_info = [
+        (p, pw, GOLD if any(p.lower() == k.lower() for k in kws) else WHITE)
+        for p, pw in raw_segs
+    ]
 
-    pad_x, pad_y = int(34 * S), int(20 * S)
-    box_w = min(int(940 * S), total_w + pad_x * 2)
+    box_w = min(max_box_w, total_w + pad_x * 2)
     box_h = int(96 * S)
     bx0 = (W - box_w) // 2
     by0 = H - int(520 * S)
@@ -611,8 +673,10 @@ def draw_highlighted_subtitle(
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     od = ImageDraw.Draw(ov)
     od.rounded_rectangle([bx0, by0, bx0 + box_w, by0 + box_h], radius=int(22 * S), fill=(13, 19, 34, 236), outline=(255, 255, 255, 32), width=max(1, int(2 * S)))
+    bb_h = od.textbbox((0, 0), text, font=font)
+    th = bb_h[3] - bb_h[1]
     cx = (W - total_w) / 2.0
-    ty = by0 + int(20 * S)
+    ty = by0 + (box_h - th) / 2.0 - int(4 * S)
     for p, pw, col in seg_info:
         od.text((cx, ty), p, font=font, fill=col)
         cx += pw
@@ -719,7 +783,12 @@ def render_video(
     speed: float = 1.06,
     auto_audit: bool = True,
 ):
-    work_dir = out_mp4.parent / f".work_{project_json.stem}"
+    safe_stem = (
+        re.sub(r"[^a-zA-Z0-9_-]+", "_", out_mp4.stem).strip("_")
+        or re.sub(r"[^a-zA-Z0-9_-]+", "_", project_json.stem).strip("_")
+        or "render"
+    )
+    work_dir = out_mp4.parent / f".work_{safe_stem}"
     work_dir.mkdir(parents=True, exist_ok=True)
     review_dir = out_mp4.parent / "review"
     review_dir.mkdir(parents=True, exist_ok=True)

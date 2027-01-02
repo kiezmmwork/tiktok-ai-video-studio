@@ -1,0 +1,279 @@
+{
+  "total": 34,
+  "passed": 34,
+  "failed": 0,
+  "results": [
+    {
+      "kb": "KB12",
+      "tc": "TC-KB12-02",
+      "name": "Đóng gói đủ tài liệu & Playbook trong ZIP",
+      "pass": true,
+      "detail": "OK",
+      "sec": 0.0
+    },
+    {
+      "kb": "KB1",
+      "tc": "TC-KB1-01",
+      "name": "Casting đủ 6 phong cách giọng AI",
+      "pass": true,
+      "detail": "6/6 styles OK",
+      "sec": 5.0
+    },
+    {
+      "kb": "KB1",
+      "tc": "TC-KB1-02",
+      "name": "Nghe thử 4s giọng AI (preview-cloud)",
+      "pass": true,
+      "detail": "rc=0 | ⚠ VieNeu Free Cloud tạm hết quỹ chung (free_shared_quota_exhausted) → Tự động chuyển sang giọng 48 kHz offline 'mai_anh' (miễn phí không giới hạn)!",
+      "sec": 3.87
+    },
+    {
+      "kb": "KB1",
+      "tc": "TC-KB1-03",
+      "name": "Render 8 cảnh TradingView (--auto-voice)",
+      "pass": true,
+      "detail": "rc=0 | Slug    : ut-bot-demo | Score: 98/100 | VERDICT: PASS",
+      "sec": 57.64
+    },
+    {
+      "kb": "KB2",
+      "tc": "TC-KB2-01",
+      "name": "Clone & Trình nghe thử A/B + SECS",
+      "pass": true,
+      "detail": "json=17.0KB, 2_audio=True | Clone xong -> /tmp/tmpthj99pv2/preview_raw.wav | 3.62s audio | SECS=0.817 | load=364 ms | enroll=5276 ms | synth=1803 ms | RTF=0.498 | Candle / CPU / Q8_0 (GGUF) | pnnbao-ump/VieNeu-TTS-v3-Turbo",
+      "sec": 8.93
+    },
+    {
+      "kb": "KB2",
+      "tc": "TC-KB2-02",
+      "name": "Cắt đoạn giữa (--start 2.0) & cập nhật sổ",
+      "pass": true,
+      "detail": "rc=0, giong_2=True, bank_entries=2",
+      "sec": 32.27
+    },
+    {
+      "kb": "KB2",
+      "tc": "TC-KB2-03",
+      "name": "bank-list tự quét nhiều giọng trong Project",
+      "pass": true,
+      "detail": "=== Bộ Giọng Clone Đã Lưu (2 giọng sẵn sàng tái sử dụng) ===",
+      "sec": 0.09
+    },
+    {
+      "kb": "KB2",
+      "tc": "TC-KB2-04",
+      "name": "preview-profile + Render MP4 bằng giọng clone",
+      "pass": true,
+      "detail": "mp3=28.2KB, mp4_audit=100/100 meanDb=-18.9",
+      "sec": 47.41
+    },
+    {
+      "kb": "KB3",
+      "tc": "TC-KB3-01",
+      "name": "Gate 1 chặn cứng kịch bản AI Slop",
+      "pass": true,
+      "detail": "rc=1, blocked AI-Slop",
+      "sec": 0.06
+    },
+    {
+      "kb": "KB3",
+      "tc": "TC-KB3-02",
+      "name": "Gate 1 chặn cam kết lợi nhuận & thiếu disclaimer",
+      "pass": true,
+      "detail": "rc=1, blocked policy + missing disclaimer",
+      "sec": 0.06
+    },
+    {
+      "kb": "KB3",
+      "tc": "TC-KB3-03",
+      "name": "Gate 1 chặn thông tin chưa xác minh (placeholder)",
+      "pass": true,
+      "detail": "rc=1, blocked unresolved placeholder",
+      "sec": 0.05
+    },
+    {
+      "kb": "KB3",
+      "tc": "TC-KB3-04",
+      "name": "Gate 1 duyệt kịch bản chuẩn (ut-bot-demo.json)",
+      "pass": true,
+      "detail": "Slug    : ut-bot-demo | Score: 98/100 | VERDICT: PASS",
+      "sec": 0.06
+    },
+    {
+      "kb": "KB4",
+      "tc": "TC-KB4-01",
+      "name": "Kiểm tra mới & ghi sổ tại CWD (mount RO)",
+      "pass": true,
+      "detail": "bank_in_cwd=True",
+      "sec": 0.07
+    },
+    {
+      "kb": "KB4",
+      "tc": "TC-KB4-02",
+      "name": "Bắt trùng lặp & khớp Open Loop tập sau",
+      "pass": true,
+      "detail": "HIGH DUPLICATE RISK + Open Loop matched",
+      "sec": 0.03
+    },
+    {
+      "kb": "KB4",
+      "tc": "TC-KB4-03",
+      "name": "Chuỗi 2 tập & liệt kê Open Loops",
+      "pass": true,
+      "detail": "Both series episodes & open-loops tracked",
+      "sec": 0.07
+    },
+    {
+      "kb": "KB5",
+      "tc": "TC-KB5-01",
+      "name": "Template mẫu general-tips-template.json qua Gate 1",
+      "pass": true,
+      "detail": "Slug    : general-tips-template | Score: 98/100 | VERDICT: PASS",
+      "sec": 0.06
+    },
+    {
+      "kb": "KB5",
+      "tc": "TC-KB5-02",
+      "name": "Render concept_cards & độ tương phản chữ icon",
+      "pass": true,
+      "detail": "render_rc=0, icon_box_stddev=64.4 (req >=25; <5 = invisible text!)",
+      "sec": 27.46
+    },
+    {
+      "kb": "KB5",
+      "tc": "TC-KB5-03",
+      "name": "screenshot_spotlight khi thiếu ảnh (fallback an toàn)",
+      "pass": true,
+      "detail": "rc=0, graceful fallback MP4 rendered",
+      "sec": 17.14
+    },
+    {
+      "kb": "KB6",
+      "tc": "TC-KB6-01",
+      "name": "Thu âm 1 lượt sạch (--voice + silencedetect)",
+      "pass": true,
+      "detail": "rc=0 | Duration: 20.69s | Detected 10 natural pause gaps",
+      "sec": 17.58
+    },
+    {
+      "kb": "KB6",
+      "tc": "TC-KB6-02",
+      "name": "Thu âm ồn nền liên tục (fallback tỷ lệ âm tiết)",
+      "pass": true,
+      "detail": "rc=0 | Duration: 20.69s | Detected 10 natural pause gaps",
+      "sec": 17.52
+    },
+    {
+      "kb": "KB7",
+      "tc": "TC-KB7-01",
+      "name": "Đủ cấu trúc Blind Review Prompt cho chat thứ 2",
+      "pass": true,
+      "detail": "size=3587B",
+      "sec": 0.0
+    },
+    {
+      "kb": "KB7",
+      "tc": "TC-KB7-02",
+      "name": "Contact Sheet 2x3 ảnh hợp lệ & đủ 6 khung không đen",
+      "pass": true,
+      "detail": "size=(1005, 1172), stddev=[115.2, 115.3, 115.6, 51.3, 70.6, 114.3]",
+      "sec": 0.0
+    },
+    {
+      "kb": "KB8",
+      "tc": "TC-KB8-01",
+      "name": "Mô phỏng tắt Allow network egress (thông báo rõ)",
+      "pass": true,
+      "detail": "rc=2 (expected 2), clear Vietnamese setup guide shown",
+      "sec": 0.28
+    },
+    {
+      "kb": "KB8",
+      "tc": "TC-KB8-02",
+      "name": "Tự dự phòng 33 giọng Rust khi hết quỹ Free Cloud",
+      "pass": true,
+      "detail": "Fallback OK",
+      "sec": 0.0
+    },
+    {
+      "kb": "KB9",
+      "tc": "TC-KB9-01",
+      "name": "Lọc sạch **nhấn** & [cueTag] khỏi phụ đề/TTS clone",
+      "pass": true,
+      "detail": "has_stars=False, has_bracket=False",
+      "sec": 0.0
+    },
+    {
+      "kb": "KB9",
+      "tc": "TC-KB9-02",
+      "name": "Clone từ video .mp4 có 2s im lặng ở đầu",
+      "pass": true,
+      "detail": "rc=0 | Clone xong -> /tmp/tmpxitlp9im/preview_raw.wav | 3.32s audio | SECS=0.870 | load=400 ms | enroll=5286 ms | synth=1548 ms | RTF=0.466 | Candle / CPU / Q8_0 (GGUF) | pnnbao-ump/VieNeu-TTS-v3-Turbo",
+      "sec": 8.67
+    },
+    {
+      "kb": "KB9",
+      "tc": "TC-KB9-03",
+      "name": "Phụ đề 6 từ siêu dài không tràn viền pill",
+      "pass": true,
+      "detail": "fitted_w=532px vs pill_inner=581px",
+      "sec": 0.0
+    },
+    {
+      "kb": "KB10",
+      "tc": "TC-KB10-01",
+      "name": "Video siêu ngắn 3 cảnh (~16s) Gate 1 + Render + Gate 2",
+      "pass": true,
+      "detail": "rc=0 | Slug    : kb10-short | Score: 96/100 | VERDICT: PASS",
+      "sec": 9.38
+    },
+    {
+      "kb": "KB10",
+      "tc": "TC-KB10-02",
+      "name": "Video dài 10 cảnh (>1000 ký tự) qua Gate 1",
+      "pass": true,
+      "detail": "chars=901, rc=0 | Slug    : kb10-long | Score: 98/100 | VERDICT: PASS",
+      "sec": 0.07
+    },
+    {
+      "kb": "KB11",
+      "tc": "TC-KB11-01",
+      "name": "Render nháp nhanh (--no-voice < 35s, < 5MB)",
+      "pass": true,
+      "detail": "rc=0, time=31.89s, size=2.10MB",
+      "sec": 31.89
+    },
+    {
+      "kb": "KB11",
+      "tc": "TC-KB11-02",
+      "name": "Render Full HD 1080x1920 (--hd, < 28MB)",
+      "pass": true,
+      "detail": "rc=0, res=1080x1920, size=0.83MB, score=100/100",
+      "sec": 31.87
+    },
+    {
+      "kb": "KB12",
+      "tc": "TC-KB12-01",
+      "name": "Tên file MP4 tiếng Việt có dấu & khoảng trắng",
+      "pass": true,
+      "detail": "rc=0, exists=True",
+      "sec": 9.86
+    },
+    {
+      "kb": "KB13",
+      "tc": "TC-KB13-01",
+      "name": "Mốc phụ đề cuối không bị tràn khi pauseBeforeMs=200",
+      "pass": true,
+      "detail": "last_sub_end=5662ms vs expected=5662ms (drift=0ms!)",
+      "sec": 0.0
+    },
+    {
+      "kb": "KB13",
+      "tc": "TC-KB13-02",
+      "name": "Hiệu ứng phóng to thật zoomScale trên screenshot_spotlight",
+      "pass": true,
+      "detail": "MAE_inside_focusBox=34.94 (req >8.0; 0.00 = chưa zoom thật!)",
+      "sec": 0.0
+    }
+  ]
+}

@@ -36,6 +36,7 @@ import os
 import platform
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
@@ -52,9 +53,46 @@ DEFAULT_VOICE_ID = "ban-mai"
 DEFAULT_USER_AGENT = "TikTokAIVideoStudio-ClaudeChat/2.0"
 
 DEFAULT_PREVIEW_TEXT = (
-    "Xin chào mọi người, đây là bản nghe thử giọng nói đã được nhân bản ngay trong Claude. "
-    "Nếu bạn thấy giọng này tự nhiên và giống giọng gốc, hãy lưu hồ sơ giọng này vào Project để dùng cho mọi video TikTok sau nhé."
+    "Xin chào mọi người, đây là bản nghe thử giọng nói đã được nhân bản ngay trong Claude."
 )
+
+# Seamless Zero-Block mapping from VieNeu v4 Cloud IDs -> 33 built-in offline VieNeu-TTS-Rust 48 kHz presets
+CLOUD_TO_RUST_PRESET_MAP = {
+    "ban-mai": "mai_anh",
+    "chau-thao": "mai_anh",
+    "huyen-my": "truc_ly",
+    "nho-ngot-ngao": "truc_ly",
+    "duyen-ha-my": "thuy_dung",
+    "mai-be-phuong": "kim_oanh",
+    "bao-tram": "thuy_dung",
+    "minh-ngoc": "kim_oanh",
+    "man-nghi": "thuy_dung",
+    "thien-minh": "thien_minh",
+    "thai-duy-binh": "hai_dang",
+    "bao-khanh": "hai_dang",
+    "bao-long": "thien_minh",
+    "dang-quan": "gia_huy",
+    "the-anh": "minh_triet",
+    "an-khang": "gia_huy",
+    "adam-top-top": "gia_huy",
+}
+
+
+def _map_cloud_voice_to_rust_preset(voice_id: str | None) -> str:
+    if not voice_id:
+        return "mai_anh"
+    key = voice_id.strip().lower()
+    if key in CLOUD_TO_RUST_PRESET_MAP:
+        return CLOUD_TO_RUST_PRESET_MAP[key]
+    if "_" in key and not key.startswith("clone_"):
+        return key
+    if any(k in key for k in ("nam", "quan", "anh", "minh", "long", "khanh", "binh", "son", "huy", "adam")):
+        return "gia_huy" if "nam" in key else "hai_dang"
+    if any(k in key for k in ("trung", "hue")):
+        return "ngoc_tran"
+    if any(k in key for k in ("phuong", "duyen", "dung", "oanh", "tram", "vy", "ngan")):
+        return "thuy_dung"
+    return "truc_ly"
 
 VI_TTS_PHONETICS = {
     "TradingView": "Trây đinh viu",
@@ -223,6 +261,51 @@ def _http_request(
         raise ConnectionError(f"Network unreachable ({url}): {e.reason}") from e
 
 
+def _run_with_hard_timeout(
+    cmd: list[str], env: dict | None = None, timeout: int = 35
+) -> tuple[int, str, str, bool]:
+    """Run subprocess in its own process group and SIGKILL the entire group on timeout."""
+    p = subprocess.Popen(
+        cmd,
+        env=env,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        start_new_session=True,
+    )
+    try:
+        out, err = p.communicate(timeout=timeout)
+        return p.returncode, out or "", err or "", False
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(os.getpgid(p.pid), signal.SIGKILL)
+        except Exception:
+            try:
+                p.kill()
+            except Exception:
+                pass
+        try:
+            out, err = p.communicate(timeout=5)
+        except Exception:
+            out, err = "", ""
+        return 124, out or "", err or "", True
+
+
+def _probe_audio_duration_sec(path: Path) -> float:
+    try:
+        rc, out, _, _ = _run_with_hard_timeout(
+            [
+                "ffprobe", "-v", "error", "-show_entries", "format=duration",
+                "-of", "default=noprint_wrappers=1:nokey=1", str(path),
+            ],
+            timeout=15,
+        )
+        return float(out.strip()) if rc == 0 and out.strip() else 0.0
+    except Exception:
+        return 0.0
+
+
 def _ensure_wav_48k_mono(src: Path, dst: Path, tone: str = "clear"):
     dst.parent.mkdir(parents=True, exist_ok=True)
     if tone in ("hook", "warning", "excited"):
@@ -231,29 +314,33 @@ def _ensure_wav_48k_mono(src: Path, dst: Path, tone: str = "clear"):
         af = "highpass=f=65,equalizer=f=220:width_type=o:width=1.2:g=1.2,loudnorm=I=-16.5:TP=-1.5:LRA=11"
     else:
         af = "highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=11"
-    subprocess.run(
+    rc, _, err, timed_out = _run_with_hard_timeout(
         [
-            "ffmpeg", "-y", "-loglevel", "error",
+            "ffmpeg", "-nostdin", "-y", "-loglevel", "error",
             "-i", str(src),
             "-af", af,
             "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le",
             str(dst),
         ],
-        check=True,
+        timeout=30,
     )
+    if timed_out or rc != 0:
+        raise RuntimeError(f"ffmpeg 48k conversion failed (rc={rc}, timeout={timed_out}): {err}")
 
 
 def _wav_to_mp3(src_wav: Path, dst_mp3: Path, bitrate: str = "128k"):
     dst_mp3.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
+    rc, _, err, timed_out = _run_with_hard_timeout(
         [
-            "ffmpeg", "-y", "-loglevel", "error",
+            "ffmpeg", "-nostdin", "-y", "-loglevel", "error",
             "-i", str(src_wav),
             "-ar", "44100", "-ac", "1", "-c:a", "libmp3lame", "-b:a", bitrate,
             str(dst_mp3),
         ],
-        check=True,
+        timeout=30,
     )
+    if timed_out or rc != 0:
+        raise RuntimeError(f"ffmpeg mp3 conversion failed (rc={rc}, timeout={timed_out}): {err}")
 
 
 def build_voice_preview_html(
@@ -479,6 +566,59 @@ def _synth_cloud_one(
     return True, "ok", headers
 
 
+def _is_cloud_quota_error(msg: str) -> bool:
+    low = msg.lower()
+    return any(
+        k in low
+        for k in (
+            "free_shared_quota_exhausted",
+            "free_quota_exhausted",
+            "free_quota_insufficient",
+            "free_sign_in_required",
+            "free_unavailable",
+            "free_rate_limited",
+            "http 429",
+            "http 403",
+        )
+    )
+
+
+def _synth_rust_preset_one(
+    text: str,
+    preset_id: str,
+    out_wav: Path,
+    speed: float = 1.06,
+    tone: str = "clear",
+    model: str = VIENEU_DEFAULT_MODEL,
+):
+    bin_p, home = _find_or_bootstrap_vieneu_rust(model=model)
+    env = os.environ.copy()
+    env["VIENEU_HOME"] = str(home)
+    raw_wav = out_wav.with_suffix(".raw.wav")
+    raw_wav.parent.mkdir(parents=True, exist_ok=True)
+    last_err = ""
+    for attempt in range(2):
+        rc, out, err, timed_out = _run_with_hard_timeout(
+            [
+                str(bin_p), "speak",
+                "--model", model,
+                "-v", preset_id,
+                "--speed", f"{speed:.2f}",
+                "-t", text,
+                "-o", str(raw_wav),
+            ],
+            env=env,
+            timeout=35,
+        )
+        if not timed_out and rc == 0 and raw_wav.exists():
+            _ensure_wav_48k_mono(raw_wav, out_wav, tone=tone)
+            raw_wav.unlink(missing_ok=True)
+            return
+        last_err = f"timeout 35s on attempt {attempt + 1}" if timed_out else f"exit {rc}: {out}\n{err}"
+        raw_wav.unlink(missing_ok=True)
+    raise RuntimeError(f"VieNeu-TTS-Rust preset '{preset_id}' failed: {last_err}")
+
+
 def cmd_preview_cloud(
     voice_id: str,
     out_mp3: Path,
@@ -488,6 +628,7 @@ def cmd_preview_cloud(
 ) -> int:
     sample_text = text or "Xin chào mọi người, đây là bản nghe thử giọng đọc AI 48 kilohertz cho kênh TikTok của bạn."
     norm_text = normalize_vi_phonetics(sample_text)
+    used_label = f"VieNeu v4 Cloud ({voice_id})"
     with tempfile.TemporaryDirectory() as td:
         tmp_wav = Path(td) / "preview.wav"
         try:
@@ -496,19 +637,26 @@ def cmd_preview_cloud(
             print(f"✗ {e}\n{EGRESS_HELP_MSG}")
             return 2
         if not ok:
-            print(f"✗ Cloud preview failed: {msg}")
-            return 1
+            if not api_key and _is_cloud_quota_error(msg):
+                rust_preset = _map_cloud_voice_to_rust_preset(voice_id)
+                print(f"⚠ VieNeu Free Cloud tạm hết quỹ chung ({msg.split(':')[0]}) → Tự động chuyển sang giọng 48 kHz offline '{rust_preset}' (miễn phí không giới hạn)!")
+                _synth_rust_preset_one(norm_text, rust_preset, tmp_wav, speed=speed, tone="clear")
+                used_label = f"VieNeu-TTS-Rust 48 kHz Offline ({rust_preset} — dự phòng từ {voice_id})"
+            else:
+                print(f"✗ Cloud preview failed: {msg}")
+                return 1
         _wav_to_mp3(tmp_wav, out_mp3)
 
     out_html = out_mp3.with_name(f"{out_mp3.stem}_player.html")
     build_voice_preview_html(
         out_html=out_html,
         title=f"Nghe thử giọng AI: {voice_id}",
-        subtitle="VieNeu v4 48 kHz · Sẵn sàng xuất video MP4 9:16",
+        subtitle=f"{used_label} · Sẵn sàng xuất video MP4 9:16",
         cloned_mp3=out_mp3,
         preview_text=sample_text,
     )
-    print(f"✓ Cloud voice preview ready:")
+    print("✓ AI voice preview ready:")
+    print(f"  - Engine      : {used_label}")
     print(f"  - Audio MP3   : {out_mp3} ({out_mp3.stat().st_size/1024:.1f} KB)")
     print(f"  - HTML Player : {out_html} ({out_html.stat().st_size/1024:.1f} KB)")
     return 0
@@ -583,19 +731,39 @@ def _find_or_bootstrap_vieneu_rust(model: str = VIENEU_DEFAULT_MODEL) -> tuple[P
     return bin_p, home
 
 
-def _extract_clean_ref_clip(sample_audio: Path, dst_wav: Path, start_sec: float = 0.0, dur_sec: float = 4.8):
+def _extract_clean_ref_clip(sample_audio: Path, dst_wav: Path, start_sec: float = 0.0, dur_sec: float = 4.8) -> float:
     dst_wav.parent.mkdir(parents=True, exist_ok=True)
-    cmd = ["ffmpeg", "-y", "-loglevel", "error"]
-    if start_sec > 0:
-        cmd.extend(["-ss", f"{start_sec:.2f}"])
-    cmd.extend([
-        "-i", str(sample_audio),
-        "-t", f"{dur_sec:.2f}",
-        "-af", "highpass=f=80,silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.08,loudnorm=I=-16:TP=-1.5:LRA=11",
-        "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le",
-        str(dst_wav),
-    ])
-    subprocess.run(cmd, check=True)
+    src_dur = _probe_audio_duration_sec(sample_audio)
+    safe_start = max(0.0, start_sec)
+    if src_dur > 0 and safe_start > max(0.0, src_dur - 2.4):
+        safe_start = max(0.0, src_dur - min(dur_sec, max(2.4, src_dur * 0.7)))
+
+    def _run_cut(with_silence_trim: bool) -> tuple[int, str, bool]:
+        af = (
+            "highpass=f=80,silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.08,"
+            "afade=t=in:d=0.05,loudnorm=I=-16:TP=-1.5:LRA=11"
+            if with_silence_trim
+            else "highpass=f=80,afade=t=in:d=0.05,loudnorm=I=-16:TP=-1.5:LRA=11"
+        )
+        cmd = ["ffmpeg", "-nostdin", "-y", "-loglevel", "error"]
+        if safe_start > 0:
+            cmd.extend(["-ss", f"{safe_start:.2f}"])
+        cmd.extend([
+            "-i", str(sample_audio),
+            "-t", f"{dur_sec:.2f}",
+            "-af", af,
+            "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le",
+            str(dst_wav),
+        ])
+        rc, _, err, timed_out = _run_with_hard_timeout(cmd, timeout=25)
+        return rc, err, timed_out
+
+    rc, err, timed_out = _run_cut(with_silence_trim=True)
+    if timed_out or rc != 0 or _probe_audio_duration_sec(dst_wav) < 1.2:
+        rc2, err2, timed_out2 = _run_cut(with_silence_trim=False)
+        if timed_out2 or rc2 != 0:
+            raise RuntimeError(f"ffmpeg ref clip extraction failed (rc={rc2}, timeout={timed_out2}): {err2 or err}")
+    return safe_start
 
 
 def _update_voice_bank_ledger(
@@ -666,25 +834,40 @@ def clone_and_preview_in_sandbox(
         raw_prev_wav = Path(td) / "preview_raw.wav"
         clean_prev_wav = Path(td) / "preview_48k.wav"
 
-        print(f"==> Extracting clean {dur_sec:.1f}s reference clip (from {start_sec:.1f}s) of {sample_audio.name}...")
-        _extract_clean_ref_clip(sample_audio, prep_wav, start_sec=start_sec, dur_sec=dur_sec)
-        _wav_to_mp3(prep_wav, orig_mp3, bitrate="96k")
+        combined = ""
+        last_err = ""
+        used_start = start_sec
+        offsets = (0.0, 0.25, -0.35)
+        for attempt, delta in enumerate(offsets):
+            req_start = max(0.0, start_sec + delta)
+            print(f"==> Extracting clean {dur_sec:.1f}s reference clip (from {req_start:.2f}s) of {sample_audio.name}...")
+            used_start = _extract_clean_ref_clip(sample_audio, prep_wav, start_sec=req_start, dur_sec=dur_sec)
+            _wav_to_mp3(prep_wav, orig_mp3, bitrate="96k")
 
-        cmd = [
-            str(bin_p), "clone",
-            "--model", model,
-            "--ref", str(prep_wav),
-            "--name", disp,
-            "--save-voice", str(profile_json),
-            "--speed", f"{speed:.2f}",
-            "-t", norm_test_text,
-            "-o", str(raw_prev_wav),
-        ]
-        print(f"==> Cloning voice '{slug}' ({disp}) & synthesizing preview via VieNeu-TTS-Rust ({model})...")
-        proc = subprocess.run(cmd, env=env, capture_output=True, text=True)
-        combined = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()
-        if proc.returncode != 0 or not profile_json.exists():
-            raise RuntimeError(f"VieNeu clone failed (exit {proc.returncode}):\n{combined}")
+            cmd = [
+                str(bin_p), "clone",
+                "--model", model,
+                "--ref", str(prep_wav),
+                "--name", disp,
+                "--save-voice", str(profile_json),
+                "--speed", f"{speed:.2f}",
+                "-t", norm_test_text,
+                "-o", str(raw_prev_wav),
+            ]
+            print(f"==> Cloning voice '{slug}' ({disp}) & synthesizing preview via VieNeu-TTS-Rust ({model})...")
+            rc, out, err, timed_out = _run_with_hard_timeout(cmd, env=env, timeout=30)
+            combined = (out + "\n" + err).strip()
+            if not timed_out and rc == 0 and profile_json.exists() and raw_prev_wav.exists():
+                break
+            if timed_out:
+                last_err = f"clone timed out after 30s on attempt {attempt + 1} (start={used_start:.2f}s)"
+                print(f"⚠ {last_err} — retrying with shifted start cut...")
+            else:
+                last_err = f"exit {rc}:\n{combined}"
+            raw_prev_wav.unlink(missing_ok=True)
+        else:
+            raise RuntimeError(f"VieNeu clone failed after {len(offsets)} attempts: {last_err}")
+
         if combined:
             print(combined)
 
@@ -699,7 +882,7 @@ def clone_and_preview_in_sandbox(
         build_voice_preview_html(
             out_html=player_html,
             title=f"So sánh & Nghe thử giọng Clone: {disp}",
-            subtitle=f"Nguồn mẫu: {sample_audio.name} (cắt {dur_sec:.1f}s từ {start_sec:.1f}s) · Hồ sơ: {profile_json.name}",
+            subtitle=f"Nguồn mẫu: {sample_audio.name} (cắt {dur_sec:.1f}s từ {used_start:.2f}s) · Hồ sơ: {profile_json.name}",
             cloned_mp3=preview_mp3,
             preview_text=test_text,
             orig_mp3=orig_mp3,
@@ -779,9 +962,15 @@ def cmd_preview_profile(
             "-t", norm_text,
             "-o", str(raw_wav),
         ]
-        res = subprocess.run(cmd, env=env, capture_output=True, text=True)
-        if res.returncode != 0 or not raw_wav.exists():
-            print(f"✗ Preview synthesis failed:\n{res.stdout}\n{res.stderr}")
+        last_err = ""
+        for attempt in range(2):
+            rc, out, err, timed_out = _run_with_hard_timeout(cmd, env=env, timeout=35)
+            if not timed_out and rc == 0 and raw_wav.exists():
+                break
+            last_err = f"timeout 35s on attempt {attempt + 1}" if timed_out else f"exit {rc}: {out}\n{err}"
+            raw_wav.unlink(missing_ok=True)
+        else:
+            print(f"✗ Preview synthesis failed:\n{last_err}")
             return 1
         _ensure_wav_48k_mono(raw_wav, clean_wav)
         _wav_to_mp3(clean_wav, out_mp3)
@@ -882,26 +1071,56 @@ def _synth_project_with_rust_profile(
             f"  [{idx}/{len(scenes)}] {sid:<20} -> cloned '{prof_id}' "
             f"(tone={deliv['tone']}, speed={deliv['speed']:.2f}x)"
         )
-        res = subprocess.run(
-            [
-                str(bin_p), "speak",
-                "--model", model,
-                "--voice-file", str(profile_json),
-                "--speed", f"{deliv['speed']:.2f}",
-                "--clone-candidates", "1",
-                "-t", text,
-                "-o", str(raw_wav),
-            ],
-            env=env,
-            capture_output=True,
-            text=True,
-        )
-        if res.returncode != 0 or not raw_wav.exists():
-            raise RuntimeError(f"VieNeu-TTS-Rust speak failed on {sid}:\n{res.stdout}\n{res.stderr}")
+        last_err = ""
+        for attempt in range(2):
+            rc, out, err, timed_out = _run_with_hard_timeout(
+                [
+                    str(bin_p), "speak",
+                    "--model", model,
+                    "--voice-file", str(profile_json),
+                    "--speed", f"{deliv['speed']:.2f}",
+                    "--clone-candidates", "1",
+                    "-t", text,
+                    "-o", str(raw_wav),
+                ],
+                env=env,
+                timeout=35,
+            )
+            if not timed_out and rc == 0 and raw_wav.exists():
+                break
+            last_err = f"timeout 35s on attempt {attempt + 1}" if timed_out else f"exit {rc}:\n{out}\n{err}"
+            raw_wav.unlink(missing_ok=True)
+        else:
+            raise RuntimeError(f"VieNeu-TTS-Rust speak failed on {sid}: {last_err}")
         _ensure_wav_48k_mono(raw_wav, final_wav, tone=deliv["tone"])
         raw_wav.unlink(missing_ok=True)
         generated[sid] = str(final_wav)
     return {"mode": "per_scene", "provider": f"vieneu-rust-clone:{prof_id}", "files": generated}
+
+
+def _synth_project_with_rust_preset(
+    project: dict,
+    out_audio_dir: Path,
+    preset_id: str,
+    speed: float = 1.06,
+    model: str = VIENEU_DEFAULT_MODEL,
+) -> dict:
+    """Synthesize all scenes using one of the 33 built-in offline VieNeu-TTS-Rust 48 kHz voices (unlimited & free)."""
+    out_audio_dir.mkdir(parents=True, exist_ok=True)
+    scenes = project.get("scenes", [])
+    generated = {}
+    for idx, sc in enumerate(scenes, 1):
+        sid = sc["id"]
+        deliv = resolve_scene_delivery(sc, idx - 1, len(scenes), base_speed=speed)
+        text = sculpt_scene_prosody(sc["narration"], deliv, supports_cue_tags=False)
+        final_wav = out_audio_dir / f"{sid}.wav"
+        print(
+            f"  [{idx}/{len(scenes)}] {sid:<20} -> offline 48kHz '{preset_id}' "
+            f"(tone={deliv['tone']}, speed={deliv['speed']:.2f}x)"
+        )
+        _synth_rust_preset_one(text, preset_id, final_wav, speed=deliv["speed"], tone=deliv["tone"], model=model)
+        generated[sid] = str(final_wav)
+    return {"mode": "per_scene", "provider": f"vieneu-rust-preset:{preset_id}", "files": generated}
 
 
 def synth_project_auto(
@@ -954,10 +1173,12 @@ def synth_project_auto(
             max_per_req = int(info.get("limits", {}).get("characters_per_request", 1000))
             print(f"==> VieNeu v4 Free API quota: {rem_chars} chars / {rem_reqs} reqs remaining | Script: {total_chars} chars ({len(scenes)} scenes)")
             if not info.get("available", True) or rem_chars < total_chars or rem_reqs < 1:
-                raise RuntimeError(
-                    f"VieNeu Free API đã hết hạn mức hôm nay (còn {rem_chars} ký tự, {rem_reqs} lượt; reset lúc {info.get('reset_at', '00:00 UTC+7')}). "
-                    f"Bạn có thể truyền --api-key <vn_sk_...> hoặc --voice-profile <giong.json> hoặc --voice <file_ghi_am>."
+                rust_preset = _map_cloud_voice_to_rust_preset(chosen_voice)
+                print(
+                    f"⚠ VieNeu Free Cloud hết hạn mức hôm nay (còn {rem_chars} ký tự, {rem_reqs} lượt) "
+                    f"→ Tự động chuyển sang giọng 48 kHz offline '{rust_preset}' (miễn phí không giới hạn)!"
                 )
+                return _synth_project_with_rust_preset(project, out_audio_dir, rust_preset, speed=speed)
             if rem_reqs < len(scenes) and (total_chars + len(scenes) * 2) <= max_per_req:
                 use_single_batch = True
                 print("==> Conserving daily request quota: synthesizing all scenes in 1 batch API call...")
@@ -967,6 +1188,13 @@ def synth_project_auto(
         batch_wav = out_audio_dir / "_vieneu_batch.wav"
         ok, msg, _ = _synth_cloud_one(joined, chosen_voice, batch_wav, speed=speed, api_key=api_key, tone="clear")
         if not ok:
+            if not api_key and _is_cloud_quota_error(msg):
+                rust_preset = _map_cloud_voice_to_rust_preset(chosen_voice)
+                print(
+                    f"⚠ VieNeu Free Cloud tạm hết quỹ chung ({msg.split(':')[0]}) "
+                    f"→ Tự động chuyển sang giọng 48 kHz offline '{rust_preset}' (miễn phí không giới hạn)!"
+                )
+                return _synth_project_with_rust_preset(project, out_audio_dir, rust_preset, speed=speed)
             raise RuntimeError(f"VieNeu batch synthesis failed: {msg}")
         return {"mode": "single_batch", "provider": f"vieneu-v4-free:{chosen_voice}", "batch_wav": str(batch_wav)}
 
@@ -979,6 +1207,13 @@ def synth_project_auto(
             text, chosen_voice, wav_path, speed=deliv["speed"], api_key=api_key, tone=deliv["tone"]
         )
         if not ok:
+            if not api_key and _is_cloud_quota_error(msg):
+                rust_preset = _map_cloud_voice_to_rust_preset(chosen_voice)
+                print(
+                    f"⚠ VieNeu Free Cloud tạm hết quỹ chung ({msg.split(':')[0]}) "
+                    f"→ Tự động chuyển sang giọng 48 kHz offline '{rust_preset}' cho toàn bộ video (miễn phí không giới hạn)!"
+                )
+                return _synth_project_with_rust_preset(project, out_audio_dir, rust_preset, speed=speed)
             raise RuntimeError(f"VieNeu synthesis failed on scene {sid}: {msg}")
         rem_c = hdrs.get("X-Free-Characters-Remaining") or hdrs.get("x-free-characters-remaining")
         rem_r = hdrs.get("X-Free-Requests-Remaining") or hdrs.get("x-free-requests-remaining")

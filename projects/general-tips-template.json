@@ -6,9 +6,9 @@
   "width": 1080,
   "height": 1920,
   "voice": {
-    "provider": "edge-tts",
-    "voiceId": "vi-VN-HoaiMyNeural",
-    "rate": "+14%"
+    "provider": "vieneu-rust",
+    "cloudVoiceId": "ban-mai",
+    "rate": "+6%"
   },
   "bgm": {
     "file": "audio/bgm_inspire.wav",
@@ -21,13 +21,20 @@
       "hookTitleStyle": true,
       "mood": "navy",
       "transitionIn": "none",
-      "narration": "Chín mươi phần trăm người mới cháy tài khoản không phải vì sai phương pháp, mà vì thiếu ba nguyên tắc quản lý vốn này.",
-      "highlightWords": ["cháy tài khoản", "ba nguyên tắc", "quản lý vốn"],
+      "narration": "90% người mới cháy tài khoản không phải vì sai kèo. Mà vì bỏ qua 3 nguyên tắc quản lý vốn này!",
+      "highlightWords": ["90%", "cháy tài khoản", "3 nguyên tắc"],
+      "delivery": {
+        "tone": "hook",
+        "speed": 1.09,
+        "pauseBeforeMs": 0,
+        "pauseAfterMs": 150,
+        "emphasisWords": ["cháy tài khoản", "3 nguyên tắc"]
+      },
       "callout": {
         "text": "LƯU LẠI NGAY",
         "variant": "gold",
-        "position": "top",
-        "delaySec": 2.0,
+        "position": "bottom",
+        "delaySec": 0.5,
         "confetti": true
       },
       "visual": {
@@ -44,56 +51,127 @@
             "title": "Luôn đặt Stop Loss trước khi vào",
             "subtitle": "Không bao giờ gồng lỗ theo cảm tính",
             "accent": "red"
+          }
+        ]
+      },
+      "sfx": [
+        { "type": "whoosh", "atSec": 0.0, "volume": 0.6 },
+        { "type": "confetti", "atSec": 0.5, "volume": 0.7 }
+      ]
+    },
+    {
+      "id": "02_rule1_2",
+      "stepBadge": "NGUYÊN TẮC 1 & 2",
+      "stepBadgeVariant": "gold",
+      "titleLines": ["RỦI RO 1% & STOP LOSS"],
+      "mood": "navy",
+      "transitionIn": "whip_left",
+      "narration": "Nguyên tắc 1, mỗi lệnh chỉ chấp nhận rủi ro 1% tài khoản. Nguyên tắc 2, luôn đặt SL ngay khi vào lệnh!",
+      "highlightWords": ["1% tài khoản", "đặt SL"],
+      "delivery": {
+        "tone": "clear",
+        "speed": 1.05,
+        "pauseBeforeMs": 60,
+        "pauseAfterMs": 150,
+        "emphasisWords": ["1% tài khoản", "đặt SL"]
+      },
+      "visual": {
+        "kind": "concept_cards",
+        "cards": [
+          {
+            "icon": "1%",
+            "title": "Giới hạn rủi ro 1% mỗi lệnh",
+            "subtitle": "Tài khoản 1.000 đô chỉ chịu lỗ tối đa 10 đô",
+            "accent": "gold"
           },
           {
-            "icon": "1:2",
-            "title": "Tỷ lệ R:R tối thiểu 1 ăn 2",
-            "subtitle": "Chỉ cần thắng 40% số lệnh vẫn có lãi đều",
+            "icon": "SL",
+            "title": "Cài sẵn Stop Loss cố định",
+            "subtitle": "Tuyệt đối không dời SL ra xa khi đang âm",
             "accent": "green"
           }
         ]
       },
       "sfx": [
-        { "type": "confetti", "atSec": 2.0, "volume": 0.7 }
+        { "type": "whoosh", "atSec": 0.0, "volume": 0.6 },
+        { "type": "pop", "atSec": 0.4, "volume": 0.7 }
       ]
     },
     {
-      "id": "02_warning_cta",
-      "stepBadge": "LƯU Ý",
+      "id": "03_rule3_warn",
+      "stepBadge": "CẢNH BÁO",
       "stepBadgeVariant": "red",
-      "titleLines": ["ĐỪNG ALL-IN THEO CẢM XÚC"],
+      "titleLines": ["KHÔNG GẤP THẾP", "GIỮ TỶ LỆ 1:2"],
       "mood": "warning",
       "transitionIn": "whip_left",
-      "narration": "Hãy ghi nhớ kỷ luật quan trọng hơn kèo đẹp. Theo dõi kênh để nhận bảng tính quản lý vốn miễn phí ở video sau nhé.",
-      "highlightWords": ["kỷ luật", "miễn phí", "video sau"],
-      "disclaimer": "Nội dung chia sẻ kiến thức, không phải lời khuyên đầu tư",
-      "endCard": {
-        "eyebrow": "VIDEO SAU",
-        "title": "BẢNG TÍNH QUẢN LÝ VỐN",
-        "ctaText": "Theo dõi @kenhtrading.ai",
-        "appearAtSec": 2.8,
-        "confetti": true
+      "narration": "Khoan gấp thếp gỡ lỗ! Chỉ cần giữ tỷ lệ R:R tối thiểu 1:2, thắng 40% số lệnh vẫn có lãi đều.",
+      "highlightWords": ["Khoan gấp thếp", "1:2", "40%"],
+      "delivery": {
+        "tone": "warning",
+        "speed": 0.95,
+        "pauseBeforeMs": 200,
+        "pauseAfterMs": 220,
+        "emphasisWords": ["Khoan gấp thếp", "1:2"]
       },
       "visual": {
         "kind": "concept_cards",
         "cards": [
           {
             "icon": "!",
-            "title": "Tuyệt đối không gấp thếp",
-            "subtitle": "Một chuỗi thua dài sẽ xóa sạch công sức cả tháng",
+            "title": "Cấm tuyệt đối gấp thếp All-in",
+            "subtitle": "Chuỗi thua 4 lệnh đủ xóa sạch công sức cả tháng",
             "accent": "red"
           },
           {
-            "icon": "✓",
-            "title": "Ghi nhật ký giao dịch mỗi ngày",
-            "subtitle": "Tối ưu điểm vào và kiểm soát tâm lý",
+            "icon": "1:2",
+            "title": "Tỷ lệ lời lỗ tối thiểu 1:2",
+            "subtitle": "Thắng 40% số lệnh vẫn dương tài khoản",
             "accent": "green"
           }
         ]
       },
       "sfx": [
+        { "type": "alert", "atSec": 0.1, "volume": 0.75 }
+      ]
+    },
+    {
+      "id": "04_cta",
+      "stepBadge": "VIDEO SAU",
+      "stepBadgeVariant": "blue",
+      "titleLines": ["BẢNG TÍNH QUẢN LÝ VỐN", "MIỄN PHÍ 100%"],
+      "mood": "navy",
+      "transitionIn": "whip_left",
+      "narration": "Kỷ luật luôn quan trọng hơn kèo đẹp. Theo dõi @kenhtrading.ai để nhận bảng tính quản lý vốn miễn phí ở video sau nhé!",
+      "highlightWords": ["Kỷ luật", "miễn phí", "video sau"],
+      "disclaimer": "Nội dung chia sẻ kiến thức, không phải lời khuyên đầu tư",
+      "delivery": {
+        "tone": "cta",
+        "speed": 1.00,
+        "pauseBeforeMs": 160,
+        "pauseAfterMs": 500,
+        "emphasisWords": ["Kỷ luật", "video sau"]
+      },
+      "endCard": {
+        "eyebrow": "VIDEO SAU",
+        "title": "BẢNG TÍNH QUẢN LÝ VỐN",
+        "ctaText": "Theo dõi @kenhtrading.ai",
+        "appearAtSec": 1.8,
+        "confetti": true
+      },
+      "visual": {
+        "kind": "concept_cards",
+        "cards": [
+          {
+            "icon": "✓",
+            "title": "Ghi nhật ký giao dịch mỗi ngày",
+            "subtitle": "Kiểm soát tâm lý và tối ưu điểm vào lệnh",
+            "accent": "blue"
+          }
+        ]
+      },
+      "sfx": [
         { "type": "whoosh", "atSec": 0.0, "volume": 0.65 },
-        { "type": "confetti", "atSec": 2.85, "volume": 0.75 }
+        { "type": "confetti", "atSec": 1.8, "volume": 0.75 }
       ]
     }
   ]
