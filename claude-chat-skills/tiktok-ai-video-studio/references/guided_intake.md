@@ -30,13 +30,14 @@ Whenever a user triggers `tiktok-ai-video-studio` in **Claude.ai Web / Mobile Ch
 - **B.** Người đã có kinh nghiệm — đi thẳng thông số kỹ thuật, sắc gọn, giọng chuyên gia
 - **C.** Đánh thẳng nỗi đau / Cảnh báo mạnh — Hook gây tò mò & ngắt nhịp cao (High-Retention)
 
-### Q4. Chọn Giọng Đọc (Claude TỰ TẠO 100% NGAY TRONG KHUNG CHAT — Không Cần Mở Web Ngoài)?
+### Q4. Chọn Giọng Đọc (Claude TỰ TẠO, CLONE & CHO NGHE THỬ NGAY TRONG CHAT)?
+*(Trước khi hỏi Q4, chạy ngầm `python3 scripts/claude_voice_engine.py bank-list` để nếu user đã có Bộ Giọng Clone `.json` trong Project thì hiện tên thật ngay ở mục B!)*
 - **A. (Khuyên dùng — 700+ Giọng AI 48 kHz 3 Miền Miễn Phí, Không Cần Tài Khoản)**
-  Claude tự gọi VieNeu v4 Free ngay trong chat để đọc từng cảnh và ghép MP4 luôn! Bạn chọn nhanh vùng/giới tính: **Nữ Bắc (`ban-mai`) · Nam Bắc · Nữ Nam · Nam Nam · Trung** *(hoặc bảo Claude đề xuất 4 giọng thật để chọn!)*.
-- **B. Dùng lại giọng đã Clone lưu trong Claude Project (`my_voice.json` ~17 KB)**
-  Claude tự nạp file `.json` trong Project và đọc toàn bộ video bằng chính giọng đã clone đó.
-- **C. Clone & Lưu một giọng mới ngay trong khung chat**
-  Bạn chỉ cần thả 1 file ghi âm/video 4–6 giây (giọng của bạn hoặc giọng được cấp phép) vào đây → Claude tự clone, tự xuất file **`17 KB` `.json`** để bạn lưu vào Project dùng đi dùng lại mãi mãi, và đọc luôn video này!
+  Claude tự tra cứu & cho nghe thử 4 giây trước khi xuất video! Chọn nhanh: **Nữ Bắc (`ban-mai`) · Nam Bắc · Nữ Nam (`duyen-ha-my`) · Nam Nam (`dang-quan`) · Trung**.
+- **B. Dùng lại giọng trong "Bộ Giọng Clone" đã lưu ở Claude Project (`*.json` ~17 KB)**
+  Claude tự quét thấy tất cả file giọng clone đã lưu và đọc luôn toàn bộ video bằng giọng bạn chọn.
+- **C. Tạo Giọng Clone Mới & Nghe Thử So Sánh A/B Ngay Trong Chat**
+  Bạn thả 1 đoạn ghi âm/video 4–6 giây (giọng bạn hoặc giọng được cấp phép) → Claude tự clone, xuất **Trình nghe thử so sánh A/B (`_player.html` + `_preview.mp3`) + điểm giống SECS + file hồ sơ `~17 KB` (`.json`)** để bạn nghe duyệt trước khi lưu vào Bộ Giọng Clone & xuất video!
 - **D. Ghép trực tiếp file thu âm thật của bạn** (thả file `.m4a` ~35s vào chat → Claude tự lọc ồn phòng thu & cắt khớp từng cảnh).
 
 ### Q5. Tài sản minh họa, Kênh CTA (`@handle`) & Tuân thủ chính sách?

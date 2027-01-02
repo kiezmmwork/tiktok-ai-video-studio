@@ -1,87 +1,95 @@
 ---
 name: tiktok-ai-video-studio
-description: Fully autonomous 9:16 TikTok/Reels/Shorts video studio built for Claude.ai Web & Mobile Chat — Claude searches 700+ Vietnamese 48 kHz AI voices, synthesizes per-scene voiceover (or clones & reuses a saved 17 KB voice profile), mixes 7 SFX + BGM, and renders H.264 MP4 directly inside Claude Chat so the user NEVER leaves Claude to open another website. Uses pure Python stdlib + Pillow + FFmpeg + bundled BeVietnamPro fonts (zero Node.js, zero npm).
+description: Fully autonomous 9:16 TikTok/Reels/Shorts video studio & Voice Cloning Lab built for Claude.ai Web & Mobile Chat — Claude searches & previews 700+ Vietnamese 48 kHz AI voices, clones & A/B previews voices directly inside chat (outputting a playable HTML5 A/B comparison player + MP3 + ~17 KB reusable JSON profile to build a multi-voice Cloned Voice Bank in Claude Project Knowledge), mixes 7 SFX + BGM, and renders H.264 MP4 directly inside Claude Chat so the user NEVER leaves Claude to open another website.
 ---
 
-# TikTok AI Video Studio — Claude.ai Chat Edition (100% Tự Động Trong Chat, Không Mở Web Ngoài)
+# TikTok AI Video Studio & Voice Cloning Lab — Claude.ai Chat Edition
 
-Designed so the user **NEVER has to open any external TTS website or copy-paste scripts elsewhere** — Claude handles **voice selection (700+ Vietnamese 48 kHz AI voices), voice synthesis, voice cloning & reuse, SFX/BGM mixing, and 9:16 MP4 rendering** directly inside Claude.ai Chat!
+Designed so the user **NEVER has to open any external TTS website** — Claude handles **live voice search & preview (700+ 48 kHz Vietnamese AI voices), direct in-chat voice cloning with A/B listening preview, reusable Cloned Voice Bank management, SFX/BGM mixing, and 9:16 MP4 rendering** right inside Claude.ai Chat!
 
 ## CRITICAL CLAUDE.AI CHAT RULES
 
-1. **NEVER tell the user to go open another website to generate or download voiceover!** Claude MUST generate the voice itself directly via `scripts/claude_voice_engine.py` / `scripts/render_sandbox_video.py`.
-2. **NEVER run `npm install`, `edge-tts`, `pip install`, or Remotion/Chrome inside Claude.ai Chat.** Always use the bundled Pure-Python + Pillow + FFmpeg engine (`scripts/render_sandbox_video.py`) + bundled `assets/fonts/BeVietnamPro-*.ttf`.
-3. **One-Time Claude.ai Setting (Only if network egress is still OFF):**
-   - If `python3 scripts/claude_voice_engine.py status` returns exit code `2` (network unreachable), give the user the **exact 15-second 1-time toggle inside Claude.ai Settings**:
-     > *Vào **Claude.ai → Settings → Capabilities → Code execution and file creation** → bật **Allow network egress = ON** → chọn **All domains** (hoặc thêm `api.vieneu.io`; thêm `github.com`, `huggingface.co` nếu muốn Claude tự clone giọng ngay trong chat) → mở chat mới là Claude tự tạo giọng + xuất MP4 100% tự động!*
-   - Meanwhile, immediately offer `--no-voice` visual draft or `--voice <recording>` if they want a preview right away.
+1. **NEVER tell the user to open another website to generate or clone voiceover!** Claude MUST run `scripts/claude_voice_engine.py` and `scripts/render_sandbox_video.py` directly inside chat.
+2. **NEVER run `npm install`, `edge-tts`, `pip install`, or Remotion/Chrome inside Claude.ai Chat.** Always use Pure-Python + Pillow + FFmpeg (`scripts/render_sandbox_video.py`) + bundled `assets/fonts/BeVietnamPro-*.ttf`.
+3. **ALWAYS let the user LISTEN to a freshly cloned voice (A/B HTML player + MP3 + SECS score) BEFORE building a full video** whenever they ask to clone a voice or create a voice bank!
+4. **One-Time Claude.ai Setting (Only if network egress is still OFF):**
+   - If network calls fail with exit code `2`, give the user the exact 15-second 1-time toggle:
+     > *Vào **Claude.ai → Settings → Capabilities → Code execution and file creation** → bật **Allow network egress = ON** → chọn **All domains** (hoặc thêm `api.vieneu.io`, `github.com`, `huggingface.co`) → mở chat mới!*
 
 ## Bundled Files
 
-- `HUONG_DAN_SU_DUNG.md` — Full Vietnamese guide for phone/web Claude.ai users (including the 1-time `Allow network egress` setup).
+- `HUONG_DAN_SU_DUNG.md` — Full Vietnamese guide for phone/web Claude.ai users (including Voice Cloning Studio & Voice Bank guide).
 - `references/guided_intake.md` — Proactive multiple-choice guided intake menu.
 - `references/schema_and_scenes.md` — JSON schema for all 6 scene types (`tv_chart_pan`, `tv_indicator_search`, `tv_search_results`, `tv_indicator_settings`, `screenshot_spotlight`, `concept_cards`).
-- `scripts/claude_voice_engine.py` — **100% stdlib auto-voice & voice-cloning engine**:
-  - `status` — checks VieNeu v4 Free API (`3,000 chars / 20 reqs per day`, NO account / NO API key needed!).
-  - `search "<query>"` — searches **700+ 48 kHz Vietnamese voices** (`nu mien bac`, `nam mien nam`, `nam mien trung`, etc.) live from `api.vieneu.io`.
-  - `clone <sample_audio> <out_profile.json>` — clones an uploaded 4–6s voice sample directly inside Claude's sandbox into a tiny **`~17 KB` reusable JSON profile**!
-- `scripts/render_sandbox_video.py` — **1-command end-to-end 9:16 MP4 renderer** (auto-voice + Pillow + FFmpeg + 7 SFX + BGM + gold Vietnamese subtitles).
-- `scripts/align_offline_voice.py` — Per-scene alignment & offline `silencedetect` voice slicer.
-- `scripts/generate_sfx_and_bgm.py` — Pure NumPy/SciPy offline generator for 7 copyright-free SFX & BGM.
-- `scripts/validate_script.py` — Pure Python stdlib 100-point viral QC scorer.
-- `assets/fonts/BeVietnamPro-ExtraBold.ttf` & `BeVietnamPro-SemiBold.ttf` — Bundled Vietnamese fonts.
-- `assets/templates/` — Reference JSONs (`ut-bot-demo.json`, `general-tips-template.json`).
+- `scripts/claude_voice_engine.py` — **100% stdlib Auto-Voice + Voice Cloning Lab + Cloned Voice Bank engine**:
+  - `bank-list` — auto-discovers all saved cloned voice profiles (`*.json`) in CWD, `/mnt/project`, and `/mnt/user-data/uploads`!
+  - `clone-preview <sample_audio> <out_prefix> [--name "Tên"] [--start 0 --dur 4.8] [--text "..."]` — clones an uploaded voice sample right inside chat, outputs:
+    1. `<out_prefix>.json` (~17 KB reusable profile for Claude Project Knowledge)
+    2. `<out_prefix>_preview.mp3` (48 kHz spoken preview MP3)
+    3. `<out_prefix>_player.html` (self-contained HTML5 **A/B Comparison Player**: Original sample vs Cloned AI voice + SECS similarity badge!)
+    4. `voice_bank.json` (catalog of the user's multi-voice Cloned Voice Bank)
+  - `preview-profile <profile.json> <out.mp3> [--text "..."]` — auditions any custom test sentence on a saved cloned voice + HTML player.
+  - `search "<query>"` & `preview-cloud <voice_id> <out.mp3>` — searches & previews **700+ 48 kHz Vietnamese AI voices** from VieNeu v4 Free (NO account / NO key needed!).
+- `scripts/render_sandbox_video.py` — **1-command end-to-end 9:16 MP4 renderer** (`--auto-voice`, `--voice-profile`, `--clone-from`, `--voice`, `--no-voice`).
+- `scripts/align_offline_voice.py`, `scripts/generate_sfx_and_bgm.py`, `scripts/validate_script.py`, `assets/fonts/BeVietnamPro-*.ttf`, `assets/templates/`.
 
-## Step-by-Step Autonomous Workflow in Claude.ai Chat
+---
 
-### Step 0: Proactive Guided Intake (1 Compact Turn)
-Extract everything the user already provided (skip answered items). Check if the user already attached a `.json` voice profile (`*.json` from Project Knowledge) or an audio sample! Ask ONLY missing items via `references/guided_intake.md` with `(Khuyên dùng)` marked first:
-1. **Dạng hình ảnh (Format):** TradingView vector / Ảnh chụp app thật (`screenshot_spotlight`) / Thẻ kiến thức (`concept_cards`) / Kết hợp
-2. **Góc nội dung & Tập sau (Open Loop):** Dynamically propose 3 concrete suggestions tailored to the user's topic
-3. **Văn phong:** Người mới 35s / Chuyên sâu / Cảnh báo mạnh
-4. **Chọn giọng đọc (Claude TỰ LÀM 100% NGAY TRONG CHAT — không cần mở web ngoài):**
-   - `A. (Khuyên dùng) Tự chọn từ 700+ giọng AI 48 kHz 3 miền (VieNeu v4 Free — không cần tài khoản)` → bạn chỉ cần chọn **Nữ Bắc / Nam Bắc / Nữ Nam / Nam Nam / Trung** (hoặc để Claude đề xuất 4 giọng thật từ `claude_voice_engine.py search`!)
-   - `B. Dùng lại giọng đã clone (~17 KB file .json lưu trong Claude Project)` — chỉ cần chọn nếu bạn đã lưu profile giọng trước đó
-   - `C. Clone & Lưu một giọng mới ngay trong khung chat` — bạn thả 1 đoạn ghi âm/video 4–6 giây (giọng bạn hoặc giọng được cấp phép) → Claude tự clone, tự xuất file **`17 KB` `.json`** để bạn lưu vào Project dùng mãi mãi, và đọc video luôn!
-   - `D. Ghép trực tiếp file thu âm thật của bạn` (thả 1 file `.m4a` ~35s vào chat)
-5. **Tài sản minh họa (`XAUUSD` / `BTCUSDT` / `EURUSD`) & Kênh CTA (`@handle`)**
+## Workflow A: Direct In-Chat Voice Cloning Studio & Voice Bank (Tạo, Nghe Thử A/B & Lưu Bộ Giọng Clone)
+
+Whenever the user uploads an audio/video voice sample (their own voice or an authorized speaker) and wants to **clone a voice, hear how it sounds, and build their reusable Cloned Voice Bank**:
+
+1. **Run `clone-preview` immediately:**
+   ```bash
+   python3 scripts/claude_voice_engine.py clone-preview "<uploaded_audio_or_video>" "out/<slug>" --name "<Tên hiển thị>"
+   ```
+   *(If the uploaded file is long or noisy at the start, pass `--start <sec> --dur 4.8` to pick the cleanest 4.8-second spoken segment.)*
+2. **Present ALL 3 interactive outputs right in chat so the user can LISTEN & JUDGE immediately:**
+   - **A/B HTML5 Preview Player (`out/<slug>_player.html`)** — let the user open/play it to compare **Giọng Gốc vs Giọng Clone** side-by-side + see the **SECS similarity score** (`>= 0.80` Rất giống / `0.70–0.79` Tốt / `< 0.70` Nên thử đoạn mẫu sạch hơn).
+   - **Direct Audio Preview (`out/<slug>_preview.mp3`)** — 1-tap play on iOS/Android.
+   - **Reusable Voice Profile (`out/<slug>.json`, ~17 KB)** + **`out/voice_bank.json`**.
+3. **Iterate if needed (before committing to a full video!):**
+   - Want to test a different sentence? Run `preview-profile out/<slug>.json out/test2.mp3 --text "<user's sentence>"`.
+   - SECS score low or sample had background noise? Re-run `clone-preview` with `--start <new_sec> --dur 4.8` on a cleaner segment of the same uploaded file!
+4. **Save into the user's "Bộ Giọng Clone" (Cloned Voice Bank):**
+   - Tell the user: *"Nếu nghe đã ưng, bạn tải file `out/<slug>.json` (~17 KB) này và thả vào **Claude Project → Project Knowledge** (cùng các file giọng khác như `giong_2.json`, `giong_3.json`). Mọi cuộc chat sau trong Project, Claude sẽ tự quét thấy cả Bộ Giọng Clone của bạn qua `bank-list` để bạn chọn dùng lại cho 100 video!"*
+
+---
+
+## Workflow B: End-to-End 9:16 Video Production in Claude.ai Chat
+
+### Step 0: Auto-Scan Cloned Voice Bank + Proactive Guided Intake (1 Compact Turn)
+1. First silently run `python3 scripts/claude_voice_engine.py bank-list` so if the user already has saved cloned voices (`*.json`) in their Claude Project, you list their REAL saved voice names right inside **Q4 Option B**!
+2. Ask ONLY missing creative parameters via `references/guided_intake.md` with `(Khuyên dùng)` first.
 
 ### Step 1: Write & Validate `projects/<slug>.json` (100-Point QC)
-1. Author `projects/<slug>.json` conforming to `references/schema_and_scenes.md`.
-2. Run:
-   ```bash
-   python3 scripts/validate_script.py projects/<slug>.json
-   ```
-   Ensure **0 blocking errors** and target **>= 80/100**.
-
-### Step 2: Live Voice Discovery (Optional if User Wants to Pick a Specific Voice)
-If the user asked for a specific gender/region (e.g. "giọng nam miền Nam ấm áp" or "đề xuất vài giọng nữ miền Bắc"):
 ```bash
-python3 scripts/claude_voice_engine.py search "nam mien nam"
+python3 scripts/validate_script.py projects/<slug>.json
 ```
-Present the top 4 real voices returned (with exact IDs like `ban-mai`, `huyen-my`, `chau-thao`, etc.) — OR if the user said `Mặc định`, pick the best matching ID immediately and proceed straight to Step 3!
+Ensure **0 blocking errors** and target **>= 80/100**.
 
-### Step 3: 1-Command Auto-Voice + 9:16 MP4 Render!
-Run **ONE single command** inside Claude.ai's container:
-- **Mode A — Auto AI Voice (700+ VieNeu v4 48 kHz voices, NO account/key needed!):**
+### Step 2: Live Voice Search / Preview (When User Wants to Hear Voices First)
+- Search 700+ free AI voices: `python3 scripts/claude_voice_engine.py search "nu mien bac"`
+- Optional 4s audio preview of any AI voice: `python3 scripts/claude_voice_engine.py preview-cloud ban-mai out/preview_ban_mai.mp3`
+
+### Step 3: 1-Command Auto-Voice + 9:16 MP4 Render
+- **Using a saved Cloned Voice from the user's Voice Bank (`*.json`):**
+  ```bash
+  python3 scripts/render_sandbox_video.py projects/<slug>.json out/<slug>.mp4 --voice-profile "<path/to/giong_cua_toi.json>"
+  ```
+- **Using 700+ VieNeu v4 Free 48 kHz AI Voices (NO account/key needed):**
   ```bash
   python3 scripts/render_sandbox_video.py projects/<slug>.json out/<slug>.mp4 --auto-voice ban-mai
   ```
-  *(Pass `--api-key "$VIENEU_API_KEY"` if the user has a VieNeu API key or cloud `clone_...` voice ID!)*
-- **Mode B — Reuse Saved Cloned Voice Profile (`17 KB` JSON from Claude Project Knowledge):**
+- **Clone & Render in 1 step (when user explicitly asks to skip preview and render right away):**
   ```bash
-  python3 scripts/render_sandbox_video.py projects/<slug>.json out/<slug>.mp4 --voice-profile "<path/to/my_voice.json>"
+  python3 scripts/render_sandbox_video.py projects/<slug>.json out/<slug>.mp4 --clone-from "<uploaded_audio>" --save-profile out/my_voice.json
   ```
-- **Mode C — Clone New Voice Directly Inside Chat + Save Reusable 17 KB JSON + Render MP4:**
-  ```bash
-  python3 scripts/render_sandbox_video.py projects/<slug>.json out/<slug>.mp4 --clone-from "<uploaded_5s_audio>" --save-profile out/my_voice.json
-  ```
-  *(Always hand BOTH `out/<slug>.mp4` AND `out/my_voice.json` to the user, reminding them to save `my_voice.json` to Claude Project Knowledge for 1-click reuse in future videos!)*
-- **Mode D — Uploaded 1-Take Real Voice Recording:**
+- **Uploaded 1-Take Real Voice Recording:**
   ```bash
   python3 scripts/render_sandbox_video.py projects/<slug>.json out/<slug>.mp4 --voice "<uploaded_recording>"
   ```
-- **Mode E — Fast Visual Draft (`--no-voice`):**
+- **Visual Draft Preview (`--no-voice`):**
   ```bash
   python3 scripts/render_sandbox_video.py projects/<slug>.json out/<slug>.mp4 --no-voice
   ```
