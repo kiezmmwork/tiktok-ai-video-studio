@@ -19,12 +19,19 @@
   "scenes": [
     {
       "id": "01_hook",
-      "titleLines": ["CÀI CHỈ BÁO", "TRÊN ĐIỆN THOẠI"],
+      "titleLines": [
+        "CÀI CHỈ BÁO",
+        "TRÊN ĐIỆN THOẠI"
+      ],
       "hookTitleStyle": true,
       "mood": "navy",
       "transitionIn": "none",
       "narration": "Nếu như chỉ có điện thoại để giao dịch vàng, bạn vẫn cài được chỉ báo này miễn phí ngay trên TradingView nhé.",
-      "highlightWords": ["điện thoại", "miễn phí", "TradingView"],
+      "highlightWords": [
+        "điện thoại",
+        "miễn phí",
+        "TradingView"
+      ],
       "callout": {
         "text": "MIỄN PHÍ",
         "variant": "gold",
@@ -43,18 +50,38 @@
         "panSpeed": 1.1
       },
       "sfx": [
-        { "type": "confetti", "atSec": 2.3, "volume": 0.72 }
-      ]
+        {
+          "type": "confetti",
+          "atSec": 2.3,
+          "volume": 0.72
+        }
+      ],
+      "delivery": {
+        "tone": "hook",
+        "speed": 1.09,
+        "pauseBeforeMs": 0,
+        "pauseAfterMs": 160,
+        "emphasisWords": [
+          "miễn phí"
+        ]
+      }
     },
     {
       "id": "02_step1_open",
       "stepBadge": "BƯỚC 1",
       "stepBadgeVariant": "gold",
-      "titleLines": ["MỞ MỤC CHỈ BÁO"],
+      "titleLines": [
+        "MỞ MỤC CHỈ BÁO"
+      ],
       "mood": "navy",
       "transitionIn": "whip_left",
       "narration": "Bước đầu tiên, bạn mở TradingView rồi đăng nhập tài khoản vào. Tiếp theo vào biểu đồ vàng, rồi ấn chọn mục Chỉ báo ở góc trên.",
-      "highlightWords": ["TradingView", "đăng nhập", "biểu đồ vàng", "Chỉ báo"],
+      "highlightWords": [
+        "TradingView",
+        "đăng nhập",
+        "biểu đồ vàng",
+        "Chỉ báo"
+      ],
       "callout": {
         "text": "Cần tài khoản miễn phí",
         "variant": "gold",
@@ -82,20 +109,37 @@
         }
       },
       "sfx": [
-        { "type": "whoosh", "atSec": 0.0, "volume": 0.65 },
-        { "type": "pop", "atSec": 1.4, "volume": 0.6 },
-        { "type": "click", "atSec": 4.4, "volume": 0.7 }
+        {
+          "type": "whoosh",
+          "atSec": 0.0,
+          "volume": 0.65
+        },
+        {
+          "type": "pop",
+          "atSec": 1.4,
+          "volume": 0.6
+        },
+        {
+          "type": "click",
+          "atSec": 4.4,
+          "volume": 0.7
+        }
       ]
     },
     {
       "id": "03_step2_type",
       "stepBadge": "BƯỚC 2",
       "stepBadgeVariant": "gold",
-      "titleLines": ["GÕ TÊN: UT BOT"],
+      "titleLines": [
+        "GÕ TÊN: UT BOT"
+      ],
       "mood": "navy",
       "transitionIn": "whip_left",
       "narration": "Gõ tên chỉ báo là UT Bot vào ô tìm kiếm.",
-      "highlightWords": ["UT Bot", "tìm kiếm"],
+      "highlightWords": [
+        "UT Bot",
+        "tìm kiếm"
+      ],
       "visual": {
         "kind": "tv_indicator_search",
         "query": "UT Bot",
@@ -103,19 +147,33 @@
         "typingDurationSec": 1.1
       },
       "sfx": [
-        { "type": "whoosh", "atSec": 0.0, "volume": 0.6 },
-        { "type": "typing", "atSec": 0.3, "volume": 0.72 }
+        {
+          "type": "whoosh",
+          "atSec": 0.0,
+          "volume": 0.6
+        },
+        {
+          "type": "typing",
+          "atSec": 0.3,
+          "volume": 0.72
+        }
       ]
     },
     {
       "id": "04_step2_warn_dup",
       "stepBadge": "BƯỚC 2",
       "stepBadgeVariant": "gold",
-      "titleLines": ["GÕ TÊN: UT BOT"],
+      "titleLines": [
+        "GÕ TÊN: UT BOT"
+      ],
       "mood": "navy",
       "transitionIn": "fade",
       "narration": "Khoan hãy bấm vội, vì sẽ có rất nhiều bản trùng tên.",
-      "highlightWords": ["Khoan hãy bấm vội", "rất nhiều", "trùng tên"],
+      "highlightWords": [
+        "Khoan hãy bấm vội",
+        "rất nhiều",
+        "trùng tên"
+      ],
       "callout": {
         "text": "Nhiều bản trùng tên!",
         "variant": "red",
@@ -127,34 +185,88 @@
         "kind": "tv_search_results",
         "query": "UT Bot",
         "mode": "multi_alert",
-        "alertRows": [0, 1, 2],
+        "alertRows": [
+          0,
+          1,
+          2
+        ],
         "targetRow": 0,
         "items": [
-          { "name": "UT Bot Alerts", "author": "QuantNomad", "featured": true },
-          { "name": "UT Bot", "author": "Yo_adriiiiaan" },
-          { "name": "UT Bot Strategy", "author": "QuantNomad" },
-          { "name": "UT Bot + LinReg Candles", "author": "PDK1977" },
-          { "name": "UT Bot Strategy with...", "author": "QuantNomad" },
-          { "name": "UT Bot Alerts - Time Fl...", "author": "boanerg73" },
-          { "name": "UT Bot v5", "author": "SeaSide420" },
-          { "name": "UT Bot v2 - ATR Trailing", "author": "QuantNomad" },
-          { "name": "UT Bot Stochastic RSI", "author": "RajJariorr" }
+          {
+            "name": "UT Bot Alerts",
+            "author": "QuantNomad",
+            "featured": true
+          },
+          {
+            "name": "UT Bot",
+            "author": "Yo_adriiiiaan"
+          },
+          {
+            "name": "UT Bot Strategy",
+            "author": "QuantNomad"
+          },
+          {
+            "name": "UT Bot + LinReg Candles",
+            "author": "PDK1977"
+          },
+          {
+            "name": "UT Bot Strategy with...",
+            "author": "QuantNomad"
+          },
+          {
+            "name": "UT Bot Alerts - Time Fl...",
+            "author": "boanerg73"
+          },
+          {
+            "name": "UT Bot v5",
+            "author": "SeaSide420"
+          },
+          {
+            "name": "UT Bot v2 - ATR Trailing",
+            "author": "QuantNomad"
+          },
+          {
+            "name": "UT Bot Stochastic RSI",
+            "author": "RajJariorr"
+          }
         ]
       },
       "sfx": [
-        { "type": "alert", "atSec": 0.35, "volume": 0.7 },
-        { "type": "pop", "atSec": 0.85, "volume": 0.65 }
-      ]
+        {
+          "type": "alert",
+          "atSec": 0.35,
+          "volume": 0.7
+        },
+        {
+          "type": "pop",
+          "atSec": 0.85,
+          "volume": 0.65
+        }
+      ],
+      "delivery": {
+        "tone": "warning",
+        "speed": 0.95,
+        "pauseBeforeMs": 200,
+        "pauseAfterMs": 240,
+        "emphasisWords": [
+          "nhiều bản trùng tên"
+        ]
+      }
     },
     {
       "id": "05_step3_author",
       "stepBadge": "BƯỚC 3",
       "stepBadgeVariant": "gold",
-      "titleLines": ["CHỌN ĐÚNG TÁC GIẢ"],
+      "titleLines": [
+        "CHỌN ĐÚNG TÁC GIẢ"
+      ],
       "mood": "navy",
       "transitionIn": "whip_left",
       "narration": "Nhìn kỹ đúng tên tác giả QuantNomad trên màn hình rồi mới chọn nhé.",
-      "highlightWords": ["tên tác giả", "QuantNomad"],
+      "highlightWords": [
+        "tên tác giả",
+        "QuantNomad"
+      ],
       "callout": {
         "text": "Đúng: QuantNomad",
         "variant": "green",
@@ -168,31 +280,82 @@
         "mode": "spotlight_pick",
         "targetRow": 0,
         "items": [
-          { "name": "UT Bot Alerts", "author": "QuantNomad", "featured": true },
-          { "name": "UT Bot", "author": "Yo_adriiiiaan" },
-          { "name": "UT Bot Strategy", "author": "QuantNomad" },
-          { "name": "UT Bot + LinReg Candles", "author": "PDK1977" },
-          { "name": "UT Bot Strategy with...", "author": "QuantNomad" },
-          { "name": "UT Bot Alerts - Time Fl...", "author": "boanerg73" },
-          { "name": "UT Bot v5", "author": "SeaSide420" },
-          { "name": "UT Bot v2 - ATR Trailing", "author": "QuantNomad" },
-          { "name": "UT Bot Stochastic RSI", "author": "RajJariorr" }
+          {
+            "name": "UT Bot Alerts",
+            "author": "QuantNomad",
+            "featured": true
+          },
+          {
+            "name": "UT Bot",
+            "author": "Yo_adriiiiaan"
+          },
+          {
+            "name": "UT Bot Strategy",
+            "author": "QuantNomad"
+          },
+          {
+            "name": "UT Bot + LinReg Candles",
+            "author": "PDK1977"
+          },
+          {
+            "name": "UT Bot Strategy with...",
+            "author": "QuantNomad"
+          },
+          {
+            "name": "UT Bot Alerts - Time Fl...",
+            "author": "boanerg73"
+          },
+          {
+            "name": "UT Bot v5",
+            "author": "SeaSide420"
+          },
+          {
+            "name": "UT Bot v2 - ATR Trailing",
+            "author": "QuantNomad"
+          },
+          {
+            "name": "UT Bot Stochastic RSI",
+            "author": "RajJariorr"
+          }
         ]
       },
       "sfx": [
-        { "type": "whoosh", "atSec": 0.0, "volume": 0.65 },
-        { "type": "pop", "atSec": 0.5, "volume": 0.65 }
-      ]
+        {
+          "type": "whoosh",
+          "atSec": 0.0,
+          "volume": 0.65
+        },
+        {
+          "type": "pop",
+          "atSec": 0.5,
+          "volume": 0.65
+        }
+      ],
+      "delivery": {
+        "tone": "clear",
+        "speed": 1.04,
+        "pauseBeforeMs": 80,
+        "pauseAfterMs": 160,
+        "emphasisWords": [
+          "QuantNomad"
+        ]
+      }
     },
     {
       "id": "06_step4_settings",
       "stepBadge": "BƯỚC 4",
       "stepBadgeVariant": "gold",
-      "titleLines": ["CHẠM TÊN ĐỂ CHỈNH"],
+      "titleLines": [
+        "CHẠM TÊN ĐỂ CHỈNH"
+      ],
       "mood": "navy",
       "transitionIn": "whip_left",
       "narration": "Quay lại biểu đồ là thấy ngay nhãn mua, bán. Muốn chỉnh thông số thì chạm thẳng vào tên chỉ báo.",
-      "highlightWords": ["mua, bán", "chỉnh thông số", "tên chỉ báo"],
+      "highlightWords": [
+        "mua, bán",
+        "chỉnh thông số",
+        "tên chỉ báo"
+      ],
       "visual": {
         "kind": "tv_indicator_settings",
         "symbol": "XAUUSD",
@@ -221,20 +384,37 @@
         ]
       },
       "sfx": [
-        { "type": "whoosh", "atSec": 0.0, "volume": 0.65 },
-        { "type": "click", "atSec": 2.25, "volume": 0.72 },
-        { "type": "pop", "atSec": 2.4, "volume": 0.6 }
+        {
+          "type": "whoosh",
+          "atSec": 0.0,
+          "volume": 0.65
+        },
+        {
+          "type": "click",
+          "atSec": 2.25,
+          "volume": 0.72
+        },
+        {
+          "type": "pop",
+          "atSec": 2.4,
+          "volume": 0.6
+        }
       ]
     },
     {
       "id": "07_step5_save",
       "stepBadge": "BƯỚC 5",
       "stepBadgeVariant": "gold",
-      "titleLines": ["LƯU BỐ CỤC LẠI"],
+      "titleLines": [
+        "LƯU BỐ CỤC LẠI"
+      ],
       "mood": "navy",
       "transitionIn": "whip_left",
       "narration": "Nhớ lưu bố cục này lại để lần sau khỏi phải cài lại từ đầu.",
-      "highlightWords": ["lưu bố cục", "cài lại từ đầu"],
+      "highlightWords": [
+        "lưu bố cục",
+        "cài lại từ đầu"
+      ],
       "visual": {
         "kind": "tv_chart_pan",
         "symbol": "XAUUSD",
@@ -253,19 +433,34 @@
         }
       },
       "sfx": [
-        { "type": "whoosh", "atSec": 0.0, "volume": 0.65 },
-        { "type": "click", "atSec": 0.45, "volume": 0.7 }
+        {
+          "type": "whoosh",
+          "atSec": 0.0,
+          "volume": 0.65
+        },
+        {
+          "type": "click",
+          "atSec": 0.45,
+          "volume": 0.7
+        }
       ]
     },
     {
       "id": "08_warning_cta",
       "stepBadge": "CẢNH BÁO",
       "stepBadgeVariant": "red",
-      "titleLines": ["ĐỪNG VÀO LỆNH VỘI"],
+      "titleLines": [
+        "ĐỪNG VÀO LỆNH VỘI"
+      ],
       "mood": "warning",
       "transitionIn": "whip_left",
       "narration": "Nhưng nhớ là đừng vào lệnh theo nó vội, để mặc định thì nó chạy rất loạn. Ở video sau mình sẽ hướng dẫn cách chỉnh thông số chuẩn nhé.",
-      "highlightWords": ["đừng vào lệnh", "rất loạn", "video sau", "chỉnh thông số"],
+      "highlightWords": [
+        "đừng vào lệnh",
+        "rất loạn",
+        "video sau",
+        "chỉnh thông số"
+      ],
       "disclaimer": "Nội dung hướng dẫn, không phải lời khuyên đầu tư",
       "endCard": {
         "eyebrow": "VIDEO SAU",
@@ -286,10 +481,32 @@
         "impactAtSec": 2.35
       },
       "sfx": [
-        { "type": "whoosh", "atSec": 0.0, "volume": 0.65 },
-        { "type": "impact", "atSec": 2.35, "volume": 0.82 },
-        { "type": "confetti", "atSec": 3.85, "volume": 0.75 }
-      ]
+        {
+          "type": "whoosh",
+          "atSec": 0.0,
+          "volume": 0.65
+        },
+        {
+          "type": "impact",
+          "atSec": 2.35,
+          "volume": 0.82
+        },
+        {
+          "type": "confetti",
+          "atSec": 3.85,
+          "volume": 0.75
+        }
+      ],
+      "delivery": {
+        "tone": "cta",
+        "speed": 0.99,
+        "pauseBeforeMs": 200,
+        "pauseAfterMs": 520,
+        "emphasisWords": [
+          "chạy rất loạn",
+          "video sau"
+        ]
+      }
     }
   ]
 }

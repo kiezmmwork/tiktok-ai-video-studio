@@ -134,3 +134,24 @@ Chép ảnh vào `public/images/<ten_anh>.png`, đặt `imageSrc: "images/<ten_a
 
 ## Available SFX Cues (`scene.sfx`)
 `whoosh` | `pop` | `confetti` | `typing` | `alert` | `impact` | `click`
+
+## Anti-Monotone Voice Delivery & Emphasis (`scene.delivery` — BẮT BUỘC cho ít nhất 3 cảnh)
+Để giọng AI **KHÔNG đọc đều đều như robot**, hãy gắn thêm object `delivery` cho các cảnh quan trọng (Hook, Cảnh báo, Bước mấu chốt, CTA):
+```json
+"delivery": {
+  "tone": "hook | clear | warning | excited | calm | story | cta",
+  "speed": 1.10,
+  "pauseBeforeMs": 200,
+  "pauseAfterMs": 240,
+  "emphasisWords": ["đừng bấm vội", "trùng tên"],
+  "cueTag": "[hắng giọng]"
+}
+```
+- **Cách biến thiên nhịp chuẩn (Anti-Monotone Pattern):**
+  - **Cảnh 1 (Hook):** `tone: "hook"`, `speed: 1.08–1.11` (vào nhịp dứt khoát, nâng presence EQ nhẹ), nhấn `emphasisWords` ở lợi ích chính.
+  - **Cảnh hướng dẫn (Steps):** `tone: "clear"`, `speed: 1.04–1.06` (rõ chữ, dễ theo dõi).
+  - **Cảnh cảnh báo / Pattern Interrupt (`mood: "warning"`):** **Hạ tốc độ rõ rệt** `tone: "warning"`, `speed: 0.94–0.98`, thêm `pauseBeforeMs: 180–240` (ngừng 0.2s trước khi cảnh báo để người xem giật mình chú ý!) + `emphasisWords`.
+  - **Cảnh Twist & CTA cuối:** `tone: "cta"`, `speed: 1.00–1.04`, `pauseBeforeMs: 160`, `pauseAfterMs: 500`.
+- **inline `cueTag` (chỉ dùng tối đa 1–2 lần/video trên VieNeu v4 Cloud API, tự loại bỏ an toàn trên bản clone offline):** `[hắng giọng]`, `[ừm]`, `[thở dài]`, `[cười]`, `[shh]`.
+- Bạn cũng có thể bọc từ cần nhấn bằng `**từ nhấn**` hoặc dấu `—` trong `narration` (engine tự tạo nhịp nghỉ nhỏ trước từ nhấn và tự xóa ký tự `**` khỏi phụ đề hiển thị!).
+

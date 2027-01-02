@@ -237,15 +237,22 @@ def align_project_offline(
     if per_scene_audio and not no_voice:
         for idx, sc in enumerate(scenes):
             sid = sc["id"]
-            pad = 500 if idx == len(scenes) - 1 else 140
+            deliv = sc.get("delivery") or {}
+            default_before = 180 if (deliv.get("tone") == "warning" or sc.get("mood") == "warning") else 0
+            default_after = 500 if idx == len(scenes) - 1 else (220 if (deliv.get("tone") == "warning" or sc.get("mood") == "warning") else 140)
+            pad_before = max(0, min(600, int(deliv.get("pauseBeforeMs", default_before))))
+            pad_after = max(80, min(900, int(deliv.get("pauseAfterMs", default_after))))
             raw_p = Path(per_scene_audio[sid])
             sc_wav = work_audio_dir / f"{sid}_padded.wav"
-            # Add gentle tail pause so scene transitions breathe naturally
+            filters = []
+            if pad_before > 0:
+                filters.append(f"adelay={pad_before}:all=1")
+            filters.append(f"apad=pad_dur={pad_after / 1000.0:.3f}")
             subprocess.run(
                 [
                     "ffmpeg", "-y", "-loglevel", "error",
                     "-i", str(raw_p),
-                    "-af", f"apad=pad_dur={pad / 1000.0:.3f}",
+                    "-af", ",".join(filters),
                     "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le",
                     str(sc_wav),
                 ],
@@ -254,10 +261,16 @@ def align_project_offline(
             dur_ms = probe_duration_ms(sc_wav)
             sc["audioFile"] = str(sc_wav)
             sc["durationMs"] = dur_ms
-            sc["subtitles"] = build_subtitles(sc["narration"], dur_ms, sc.get("highlightWords", []), pad_tail_ms=pad)
+            clean_narr = re.sub(r"\*\*([^*]+)\*\*", r"\1", sc["narration"])
+            clean_narr = re.sub(r"\[[^\]]{1,24}\]\s*", "", clean_narr).strip()
+            sc["subtitles"] = build_subtitles(clean_narr, dur_ms, sc.get("highlightWords", []), pad_tail_ms=pad_after)
+            if pad_before > 0:
+                for sub in sc["subtitles"]:
+                    sub["startMs"] = min(dur_ms, sub["startMs"] + pad_before)
+                    sub["endMs"] = min(dur_ms, sub["endMs"] + pad_before)
             clamp_scene_cues(sc, dur_ms)
             total_ms += dur_ms
-            print(f"  [{idx+1}/{len(scenes)}] {sid:<20} -> {dur_ms/1000:.2f}s | {len(sc['subtitles'])} pills")
+            print(f"  [{idx+1}/{len(scenes)}] {sid:<20} -> {dur_ms/1000:.2f}s (lead={pad_before}ms, tail={pad_after}ms) | {len(sc['subtitles'])} pills")
         project.setdefault("voice", {})["provider"] = voice_provider or "vieneu-v4-auto"
     elif voice_file and not no_voice:
         mastered = work_audio_dir / "_mastered_full.wav"

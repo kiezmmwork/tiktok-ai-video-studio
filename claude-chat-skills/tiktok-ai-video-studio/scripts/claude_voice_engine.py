@@ -109,6 +109,96 @@ def normalize_vi_phonetics(text: str) -> str:
     return re.sub(r"\s+", " ", out).strip()
 
 
+VALID_VIENEU_V4_CUES = {"[cười]", "[thở dài]", "[hắng giọng]", "[ừm]", "[uhm]", "[um]", "[shh]"}
+
+VOICE_CAST_STYLES = {
+    "nhe_nhang": "nhẹ nhàng dịu dàng tự nhiên",
+    "tram_am": "trầm ấm truyền cảm",
+    "tin_tuc": "tin tức rõ ràng chuẩn giọng",
+    "vui_nhon": "vui nhộn tiktok hoạt ngôn",
+    "ke_chuyen": "kể chuyện sách nói truyền cảm",
+    "manh_me": "mạnh mẽ review dứt khoát",
+}
+
+
+def resolve_scene_delivery(sc: dict, idx: int, total_scenes: int, base_speed: float = 1.06) -> dict:
+    """Resolve dynamic per-scene prosody so AI voice never sounds flat/monotone."""
+    deliv = dict(sc.get("delivery") or {})
+    tone = str(deliv.get("tone") or "").lower().strip()
+    if not tone:
+        if idx == 0 or sc.get("hookTitleStyle"):
+            tone = "hook"
+        elif sc.get("mood") == "warning":
+            tone = "warning"
+        elif sc.get("endCard") or idx == total_scenes - 1:
+            tone = "cta"
+        else:
+            tone = "clear"
+
+    # Dynamic speed variation per emotional beat (clamped to natural human range 0.88-1.18)
+    if deliv.get("speed") is not None:
+        spd = float(deliv["speed"])
+    else:
+        mult = {
+            "hook": 1.03,
+            "excited": 1.05,
+            "clear": 1.00,
+            "warning": 0.93,
+            "calm": 0.94,
+            "story": 0.95,
+            "cta": 0.98,
+        }.get(tone, 1.00)
+        spd = base_speed * mult
+    spd = max(0.88, min(1.18, round(spd, 2)))
+
+    pause_before = int(deliv.get("pauseBeforeMs", 180 if tone == "warning" else 0))
+    pause_after = int(
+        deliv.get("pauseAfterMs", 500 if idx == total_scenes - 1 else (220 if tone == "warning" else 140))
+    )
+    emphasis_words = list(deliv.get("emphasisWords") or sc.get("emphasisWords") or [])
+    cue_tag = str(deliv.get("cueTag") or "").strip()
+
+    return {
+        "tone": tone,
+        "speed": spd,
+        "pauseBeforeMs": max(0, min(600, pause_before)),
+        "pauseAfterMs": max(80, min(900, pause_after)),
+        "emphasisWords": emphasis_words,
+        "cueTag": cue_tag,
+    }
+
+
+def sculpt_scene_prosody(narration: str, delivery: dict, supports_cue_tags: bool = True) -> str:
+    """Turn emphasisWords, **bold**, and optional cueTag into natural spoken phrasing for TTS."""
+    txt = narration.strip()
+    # Extract inline **word** emphasis markers cleanly
+    bold_hits = re.findall(r"\*\*([^*]+)\*\*", txt)
+    txt = re.sub(r"\*\*([^*]+)\*\*", r"\1", txt)
+
+    all_emph = list(delivery.get("emphasisWords") or []) + bold_hits
+    # Add subtle micro-pause before emphasized punch words if mid-sentence without punctuation
+    for kw in all_emph:
+        kw_s = str(kw).strip()
+        if not kw_s:
+            continue
+        pat = re.compile(rf"(?<![.!?,;—–:\n])\s+({re.escape(kw_s)})", re.IGNORECASE)
+        txt = pat.sub(r", \1", txt, count=1)
+
+    # Normalize em-dash to natural comma breath
+    txt = txt.replace(" — ", ", ").replace("—", ", ")
+    txt = normalize_vi_phonetics(txt)
+
+    # Strip any bracketed tags unless explicitly supported by VieNeu v4 Cloud API
+    cue = delivery.get("cueTag", "")
+    if supports_cue_tags:
+        if cue and cue.lower() in VALID_VIENEU_V4_CUES and cue.lower() not in txt.lower():
+            txt = f"{cue} {txt}"
+    else:
+        txt = re.sub(r"\[[^\]]{1,24}\]\s*", "", txt).strip()
+
+    return re.sub(r"\s+,", ",", re.sub(r"\s+", " ", txt)).strip()
+
+
 def _http_request(
     url: str,
     method: str = "GET",
@@ -133,13 +223,19 @@ def _http_request(
         raise ConnectionError(f"Network unreachable ({url}): {e.reason}") from e
 
 
-def _ensure_wav_48k_mono(src: Path, dst: Path):
+def _ensure_wav_48k_mono(src: Path, dst: Path, tone: str = "clear"):
     dst.parent.mkdir(parents=True, exist_ok=True)
+    if tone in ("hook", "warning", "excited"):
+        af = "highpass=f=75,equalizer=f=3000:width_type=o:width=1.2:g=1.6,loudnorm=I=-15.5:TP=-1.5:LRA=10"
+    elif tone in ("calm", "story"):
+        af = "highpass=f=65,equalizer=f=220:width_type=o:width=1.2:g=1.2,loudnorm=I=-16.5:TP=-1.5:LRA=11"
+    else:
+        af = "highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=11"
     subprocess.run(
         [
             "ffmpeg", "-y", "-loglevel", "error",
             "-i", str(src),
-            "-af", "highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=11",
+            "-af", af,
             "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le",
             str(dst),
         ],
@@ -311,12 +407,40 @@ def cmd_search(query: str = "", limit: int = 8, api_key: str | None = None) -> i
     return 0
 
 
+def cmd_cast(
+    gender: str = "",
+    region: str = "",
+    style: str = "",
+    limit: int = 6,
+    api_key: str | None = None,
+) -> int:
+    """Structured voice casting: maps gender + region + tone style to live VieNeu v4 voices."""
+    g_map = {"nam": "nam", "male": "nam", "nu": "nữ", "nữ": "nữ", "female": "nữ"}
+    r_map = {"bac": "miền Bắc", "bắc": "miền Bắc", "north": "miền Bắc",
+             "nam": "miền Nam", "south": "miền Nam",
+             "trung": "miền Trung", "central": "miền Trung"}
+    parts = []
+    if gender.lower() in g_map:
+        parts.append(g_map[gender.lower()])
+    if region.lower() in r_map:
+        parts.append(r_map[region.lower()])
+    st_key = style.lower().replace("-", "_").strip()
+    if st_key in VOICE_CAST_STYLES:
+        parts.append(VOICE_CAST_STYLES[st_key])
+    elif style.strip():
+        parts.append(style.strip())
+    q = " ".join(parts).strip()
+    print(f"==> Voice Casting query: '{q or 'recommended'}'")
+    return cmd_search(query=q, limit=limit, api_key=api_key)
+
+
 def _synth_cloud_one(
     text: str,
     voice_id: str,
     out_wav: Path,
     speed: float = 1.06,
     api_key: str | None = None,
+    tone: str = "clear",
 ) -> tuple[bool, str, dict]:
     if api_key:
         url = f"{VIENEU_API_BASE}/audio/speech"
@@ -350,7 +474,7 @@ def _synth_cloud_one(
     raw_tmp = out_wav.with_suffix(".raw.wav")
     raw_tmp.parent.mkdir(parents=True, exist_ok=True)
     raw_tmp.write_bytes(body)
-    _ensure_wav_48k_mono(raw_tmp, out_wav)
+    _ensure_wav_48k_mono(raw_tmp, out_wav, tone=tone)
     raw_tmp.unlink(missing_ok=True)
     return True, "ok", headers
 
@@ -750,16 +874,20 @@ def _synth_project_with_rust_profile(
     generated = {}
     for idx, sc in enumerate(scenes, 1):
         sid = sc["id"]
-        text = normalize_vi_phonetics(sc["narration"])
+        deliv = resolve_scene_delivery(sc, idx - 1, len(scenes), base_speed=speed)
+        text = sculpt_scene_prosody(sc["narration"], deliv, supports_cue_tags=False)
         raw_wav = out_audio_dir / f"{sid}.raw.wav"
         final_wav = out_audio_dir / f"{sid}.wav"
-        print(f"  [{idx}/{len(scenes)}] Synthesizing {sid} with cloned profile '{prof_id}'...")
+        print(
+            f"  [{idx}/{len(scenes)}] {sid:<20} -> cloned '{prof_id}' "
+            f"(tone={deliv['tone']}, speed={deliv['speed']:.2f}x)"
+        )
         res = subprocess.run(
             [
                 str(bin_p), "speak",
                 "--model", model,
                 "--voice-file", str(profile_json),
-                "--speed", f"{speed:.2f}",
+                "--speed", f"{deliv['speed']:.2f}",
                 "--clone-candidates", "1",
                 "-t", text,
                 "-o", str(raw_wav),
@@ -770,7 +898,7 @@ def _synth_project_with_rust_profile(
         )
         if res.returncode != 0 or not raw_wav.exists():
             raise RuntimeError(f"VieNeu-TTS-Rust speak failed on {sid}:\n{res.stdout}\n{res.stderr}")
-        _ensure_wav_48k_mono(raw_wav, final_wav)
+        _ensure_wav_48k_mono(raw_wav, final_wav, tone=deliv["tone"])
         raw_wav.unlink(missing_ok=True)
         generated[sid] = str(final_wav)
     return {"mode": "per_scene", "provider": f"vieneu-rust-clone:{prof_id}", "files": generated}
@@ -804,8 +932,12 @@ def synth_project_auto(
     if chosen_voice.lower() in ("auto", "default", ""):
         chosen_voice = DEFAULT_VOICE_ID
 
-    norm_texts = [normalize_vi_phonetics(sc["narration"]) for sc in scenes]
-    total_chars = sum(len(t) for t in norm_texts)
+    deliveries = [resolve_scene_delivery(sc, i, len(scenes), base_speed=speed) for i, sc in enumerate(scenes)]
+    sculpted_texts = [
+        sculpt_scene_prosody(sc["narration"], d, supports_cue_tags=True)
+        for sc, d in zip(scenes, deliveries)
+    ]
+    total_chars = sum(len(t) for t in sculpted_texts)
 
     use_single_batch = False
     if not api_key:
@@ -831,26 +963,31 @@ def synth_project_auto(
                 print("==> Conserving daily request quota: synthesizing all scenes in 1 batch API call...")
 
     if use_single_batch:
-        joined = ". ".join(t.rstrip(".!?") for t in norm_texts) + "."
+        joined = ". ".join(t.rstrip(".!?") for t in sculpted_texts) + "."
         batch_wav = out_audio_dir / "_vieneu_batch.wav"
-        ok, msg, _ = _synth_cloud_one(joined, chosen_voice, batch_wav, speed=speed, api_key=api_key)
+        ok, msg, _ = _synth_cloud_one(joined, chosen_voice, batch_wav, speed=speed, api_key=api_key, tone="clear")
         if not ok:
             raise RuntimeError(f"VieNeu batch synthesis failed: {msg}")
         return {"mode": "single_batch", "provider": f"vieneu-v4-free:{chosen_voice}", "batch_wav": str(batch_wav)}
 
     generated = {}
     last_rem = ""
-    for idx, (sc, text) in enumerate(zip(scenes, norm_texts), 1):
+    for idx, (sc, text, deliv) in enumerate(zip(scenes, sculpted_texts, deliveries), 1):
         sid = sc["id"]
         wav_path = out_audio_dir / f"{sid}.wav"
-        ok, msg, hdrs = _synth_cloud_one(text, chosen_voice, wav_path, speed=speed, api_key=api_key)
+        ok, msg, hdrs = _synth_cloud_one(
+            text, chosen_voice, wav_path, speed=deliv["speed"], api_key=api_key, tone=deliv["tone"]
+        )
         if not ok:
             raise RuntimeError(f"VieNeu synthesis failed on scene {sid}: {msg}")
         rem_c = hdrs.get("X-Free-Characters-Remaining") or hdrs.get("x-free-characters-remaining")
         rem_r = hdrs.get("X-Free-Requests-Remaining") or hdrs.get("x-free-requests-remaining")
         if rem_c is not None:
             last_rem = f" (free left: {rem_c} chars, {rem_r} reqs)"
-        print(f"  [{idx}/{len(scenes)}] {sid:<20} -> 48kHz WAV via VieNeu v4 '{chosen_voice}'{last_rem}")
+        print(
+            f"  [{idx}/{len(scenes)}] {sid:<20} -> '{chosen_voice}' "
+            f"(tone={deliv['tone']}, speed={deliv['speed']:.2f}x){last_rem}"
+        )
         generated[sid] = str(wav_path)
 
     prov = f"vieneu-v4-cloud:{chosen_voice}" if api_key else f"vieneu-v4-free:{chosen_voice}"
@@ -881,6 +1018,12 @@ def main():
     elif cmd == "search":
         q = " ".join(a for a in args if not a.startswith("--"))
         sys.exit(cmd_search(query=q, api_key=api_key))
+    elif cmd == "cast":
+        gender = _pop_opt(args, "--gender", "")
+        region = _pop_opt(args, "--region", "")
+        style = _pop_opt(args, "--style", "")
+        limit = int(_pop_opt(args, "--limit", "6"))
+        sys.exit(cmd_cast(gender=gender, region=region, style=style, limit=limit, api_key=api_key))
     elif cmd == "bank-list":
         extra = [Path(a).expanduser().resolve() for a in args if not a.startswith("--")]
         sys.exit(cmd_bank_list(extra_dirs=extra))

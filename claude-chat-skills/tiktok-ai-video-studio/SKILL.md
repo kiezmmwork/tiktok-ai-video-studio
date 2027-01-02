@@ -58,28 +58,41 @@ Whenever the user uploads an audio/video voice sample (their own voice or an aut
 
 ## Workflow B: End-to-End 9:16 Video Production in Claude.ai Chat
 
-### Step 0: Auto-Scan Cloned Voice Bank + Proactive Guided Intake (1 Compact Turn)
+### Step 0: Auto-Scan Cloned Voice Bank + Proactive Guided Intake + AI Voice Casting (1 Compact Turn)
 1. First silently run `python3 scripts/claude_voice_engine.py bank-list` so if the user already has saved cloned voices (`*.json`) in their Claude Project, you list their REAL saved voice names right inside **Q4 Option B**!
 2. Ask ONLY missing creative parameters via `references/guided_intake.md` with `(Khuyên dùng)` first.
+3. **MANDATORY AI VOICE CASTING QUESTION:** Whenever the user chooses AI voice (or hasn't specified voice persona yet), you MUST explicitly ask their preferred:
+   - **Giới tính:** Nam / Nữ
+   - **Vùng miền:** Miền Bắc / Miền Nam / Miền Trung
+   - **Phong cách giọng:** Tin tức rõ ràng · Nhẹ nhàng gần gũi · Trầm ấm chuyên gia · Vui nhộn TikToker · Kể chuyện truyền cảm · Mạnh mẽ cảnh báo cao
+   - **Tốc độ nền:** Nhanh TikTok (`1.10x`) · Chuẩn tự nhiên (`1.05x`) · Chậm sâu (`0.96x`)
+   - **Nghe thử 4s trước khi dựng MP4 hay xuất luôn?**
 
-### Step 1: Write & Validate `projects/<slug>.json` (100-Point QC)
-```bash
-python3 scripts/validate_script.py projects/<slug>.json
-```
-Ensure **0 blocking errors** and target **>= 80/100**.
+### Step 1: Write `projects/<slug>.json` With Anti-Monotone `delivery` & Pass Anti-AI-Slop Gate!
+1. Author `projects/<slug>.json` conforming to `references/schema_and_scenes.md`:
+   - **Anti-AI-Slop:** ZERO generic AI clichés (*"trong thế giới ngày nay"*, *"hãy cùng khám phá"*, *"không thể phủ nhận"*, *"đóng vai trò quan trọng"*...). Mix short punchy sentences (2–10 words) with clear steps, include >= 3 concrete numbers/UI labels/parameters!
+   - **Anti-Monotone Voice Emphasis:** ALWAYS populate `delivery` (`tone`, `speed`, `pauseBeforeMs`, `pauseAfterMs`, `emphasisWords`, optional `cueTag`) on at least 3 key scenes (Hook faster `1.08–1.10x`, Warning slower `0.94–0.97x` + `pauseBeforeMs: 200`, CTA `1.00–1.03x`) so the AI voice sounds expressive and human — NEVER flat!
+2. Run the automated QC & Anti-AI-Slop gate:
+   ```bash
+   python3 scripts/validate_script.py projects/<slug>.json
+   ```
+   **HARD GATE:** Must pass with **0 errors (0 AI-Slop blocks)**, `Văn mẫu AI phát hiện: 0`, `Điểm nhấn giọng đọc: CÓ BIẾN THIÊN ✓`, and **>= 85/100** before synthesizing voice!
 
-### Step 2: Live Voice Search / Preview (When User Wants to Hear Voices First)
-- Search 700+ free AI voices: `python3 scripts/claude_voice_engine.py search "nu mien bac"`
-- Optional 4s audio preview of any AI voice: `python3 scripts/claude_voice_engine.py preview-cloud ban-mai out/preview_ban_mai.mp3`
+### Step 2: Live Voice Casting & Optional 4s Audition
+1. Run structured voice casting matching the user's Q4.2 answers:
+   ```bash
+   python3 scripts/claude_voice_engine.py cast --gender <nam|nu> --region <bac|nam|trung> --style <tin_tuc|nhe_nhang|tram_am|vui_nhon|ke_chuyen|manh_me>
+   ```
+2. Present the top 3–4 real 48 kHz voices returned. If the user wanted to hear a sample first (or is undecided), synthesize a 4s preview with `preview-cloud <voice_id> out/preview_<id>.mp3` and share the MP3 + HTML player!
 
-### Step 3: 1-Command Auto-Voice + 9:16 MP4 Render
+### Step 3: 1-Command Dynamic Prosody Auto-Voice + 9:16 MP4 Render
 - **Using a saved Cloned Voice from the user's Voice Bank (`*.json`):**
   ```bash
-  python3 scripts/render_sandbox_video.py projects/<slug>.json out/<slug>.mp4 --voice-profile "<path/to/giong_cua_toi.json>"
+  python3 scripts/render_sandbox_video.py projects/<slug>.json out/<slug>.mp4 --voice-profile "<path/to/giong_cua_toi.json>" --speed <base_speed>
   ```
-- **Using 700+ VieNeu v4 Free 48 kHz AI Voices (NO account/key needed):**
+- **Using 700+ VieNeu v4 Free 48 kHz AI Voices (NO account/key needed, auto per-scene prosody!):**
   ```bash
-  python3 scripts/render_sandbox_video.py projects/<slug>.json out/<slug>.mp4 --auto-voice ban-mai
+  python3 scripts/render_sandbox_video.py projects/<slug>.json out/<slug>.mp4 --auto-voice <chosen_voice_id> --speed <base_speed>
   ```
 - **Clone & Render in 1 step (when user explicitly asks to skip preview and render right away):**
   ```bash

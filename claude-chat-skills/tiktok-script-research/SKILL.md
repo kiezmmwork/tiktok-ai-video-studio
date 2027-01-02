@@ -38,16 +38,18 @@ Follow `references/research_report_template.md` and present a clean Markdown Res
 
 **STOP and ask the user to pick Hook 1 / 2 / 3 (or edits)** before compiling JSON.
 
-## Stage 0C & 0D: Compile JSON + 100-Point QC + 1-Tap Mobile Voice Script
+## Stage 0C & 0D: Compile JSON With Emphasis + Anti-AI-Slop 100-Point QC
 Once approved:
-1. Write `projects/<slug>.json` conforming to `references/schema_and_scenes.md` (all 6 modular scene types).
-2. Run pure-stdlib 100-point QC scorer:
+1. Write `projects/<slug>.json` conforming to `references/schema_and_scenes.md` AND the **Anti-AI-Slop + Anti-Monotone rules** in `references/viral_formulas.md`:
+   - **Zero AI Slop:** NEVER use banned AI clichés (*"trong thế giới ngày nay"*, *"hãy cùng khám phá"*, *"không thể phủ nhận"*, *"tối ưu hóa hiệu quả"*, *"đừng bỏ lỡ cơ hội"*...). Write natural spoken Vietnamese with short punch sentences (2–10 words) mixed with clear steps, and >= 3 concrete verified numbers/UI labels/parameters!
+   - **Built-in Voice Emphasis (`delivery`):** ALWAYS add `delivery` (`tone`, `speed`, `pauseBeforeMs`, `pauseAfterMs`, `emphasisWords`, optional `cueTag`) on at least 3 key scenes (Hook faster `1.09x`, Warning/Pattern Interrupt slower `0.95x` + `pauseBeforeMs: 200`, CTA `1.01x`) so voiceover sounds expressive and human — NEVER flat!
+2. Run the pure-stdlib 100-point QC & Anti-AI-Slop gate:
    ```bash
    python3 scripts/validate_script.py projects/<slug>.json
    python3 scripts/content_bank.py add projects/<slug>.json --status approved --track <track>
    ```
-   Must achieve **0 blocking errors** and target **>= 80/100**.
+   **HARD GATE:** Must achieve **0 blocking errors (0 AI-Slop blocks)**, `Văn mẫu AI phát hiện: 0`, `Điểm nhấn giọng đọc: CÓ BIẾN THIÊN ✓`, and **>= 85/100**! If `validate_script.py` flags ANY AI cliché, run-on sentence, or flat prosody, rewrite & re-validate BEFORE handing off!
 3. Present:
-   - The 100-point scorecard,
+   - The 100-point scorecard + Anti-AI-Slop & Voice Emphasis report,
    - Downloadable `projects/<slug>.json` & updated `content_bank.json`,
-   - Direct handoff prompt so **`tiktok-ai-video-studio`** immediately auto-synthesizes 48 kHz Vietnamese AI voice (or cloned voice) and renders the 9:16 MP4 right inside this same Claude chat — without leaving Claude!
+   - Direct handoff prompt so **`tiktok-ai-video-studio`** immediately casts the user's preferred AI/cloned voice and renders the 9:16 MP4 right inside this same Claude chat — without leaving Claude!

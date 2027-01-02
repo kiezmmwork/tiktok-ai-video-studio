@@ -59,17 +59,109 @@ RISKY_TIKTOK_CLAIMS = [
 FLUFF_OPENERS = [
     "xin chào các bạn", "chào mừng mọi người", "hello mọi người",
     "hôm nay mình sẽ giới thiệu", "chào các bạn đã quay trở lại",
+    "trong video hôm nay", "trong thế giới ngày nay",
+]
+
+AI_SLOP_CLICHES = [
+    "trong thế giới ngày nay",
+    "trong video hôm nay mình sẽ",
+    "trong video hôm nay chúng ta sẽ",
+    "hãy cùng khám phá",
+    "hãy cùng tìm hiểu",
+    "không thể phủ nhận",
+    "đóng vai trò quan trọng",
+    "tối ưu hóa hiệu quả",
+    "thay đổi cuộc đời bạn",
+    "cực kỳ hiệu quả và mạnh mẽ",
+    "đừng bỏ lỡ cơ hội",
+    "chúc các bạn thành công",
+    "hẹn gặp lại các bạn ở những video tiếp theo",
+    "cảm ơn các bạn đã xem hết video",
+    "bạn có biết rằng",
+    "nhìn chung thì",
+    "tóm lại là",
+    "một công cụ vô cùng mạnh mẽ",
+    "bí mật ít ai biết",
+    "vô cùng đơn giản và hiệu quả",
 ]
 
 HOOK_POWER_WORDS = [
     "miễn phí", "điện thoại", "đừng", "sai lầm", "bí mật", "90%",
-    "cháy tài khoản", "tại sao", "người mới", "chỉ trong",
+    "cháy tài khoản", "tại sao", "người mới", "chỉ trong", "mất tiền",
 ]
 
 COMMON_OK_ASCII = {
     "ok", "video", "app", "ai", "bot", "buy", "sell", "save", "pro",
     "vip", "top", "hot", "free", "link", "bio", "id", "sl", "tp", "rr",
 }
+
+
+def analyze_anti_slop_and_prosody(scenes: list[dict], full_text: str) -> dict:
+    """Measure AI-Slop clichés, sentence burstiness, concrete specifics, and anti-monotone voice cues."""
+    low_full = full_text.lower()
+    cliche_hits = [c for c in AI_SLOP_CLICHES if c in low_full]
+
+    # Split into spoken clauses/sentences to measure rhythm & burstiness
+    sentences = [
+        s.strip()
+        for s in re.split(r"[.!?…\n]+", full_text)
+        if s.strip()
+    ]
+    sent_lens = [len(s.split()) for s in sentences if s.split()]
+    short_punch_count = sum(1 for n in sent_lens if 2 <= n <= 10)
+    run_on_clauses = []
+    for sc in scenes:
+        for clause in re.split(r"[.!?,;—–\n]+", sc.get("narration", "")):
+            wc = len(clause.split())
+            if wc > 24:
+                run_on_clauses.append((sc.get("id", "?"), wc))
+
+    # Concrete specificity: digits, percentages, quoted/UI terms, technical acronyms, CamelCase UI/app names
+    concrete_tokens = set(re.findall(r"\b\d+(?:[.,]\d+)?%?\b", full_text))
+    concrete_tokens.update(re.findall(r"\b[A-Z]{2,6}\b", full_text))
+    concrete_tokens.update(re.findall(r"\b[A-Z][a-z]+[A-Z][A-Za-z0-9]*\b", full_text))
+    concrete_tokens.update(re.findall(r"[\"“”'`]([^\"“”'`]{2,28})[\"“”'`]", full_text))
+
+    # Voice prosody / anti-monotone dynamics across scenes
+    speeds = set()
+    emphasis_scenes = 0
+    pause_scenes = 0
+    delivery_tones = set()
+    for sc in scenes:
+        deliv = sc.get("delivery") or {}
+        if isinstance(deliv, dict):
+            if deliv.get("speed") is not None:
+                speeds.add(round(float(deliv["speed"]), 2))
+            if deliv.get("tone"):
+                delivery_tones.add(str(deliv["tone"]).lower())
+            if deliv.get("pauseBeforeMs", 0) >= 120 or deliv.get("pauseAfterMs", 0) >= 220:
+                pause_scenes += 1
+            if deliv.get("emphasisWords") or deliv.get("cueTag"):
+                emphasis_scenes += 1
+        if sc.get("emphasisWords"):
+            emphasis_scenes += 1
+        if sc.get("mood") == "warning" or "—" in sc.get("narration", "") or "..." in sc.get("narration", ""):
+            pause_scenes += 1
+
+    has_prosody_variation = (
+        len(speeds) >= 2
+        or len(delivery_tones) >= 2
+        or emphasis_scenes >= 2
+        or pause_scenes >= 2
+    )
+
+    return {
+        "cliche_hits": cliche_hits,
+        "sentence_count": len(sent_lens),
+        "short_punch_count": short_punch_count,
+        "run_on_clauses": run_on_clauses,
+        "concrete_count": len(concrete_tokens),
+        "speeds": sorted(speeds),
+        "delivery_tones": sorted(delivery_tones),
+        "emphasis_scenes": emphasis_scenes,
+        "pause_scenes": pause_scenes,
+        "has_prosody_variation": has_prosody_variation,
+    }
 
 
 def is_likely_english_term(tok: str, is_sentence_start: bool) -> bool:
@@ -245,6 +337,38 @@ def validate_project(json_path: Path, write_sheet: bool = True) -> int:
             f"English terms without VI_TTS_PHONETICS mapping: {', '.join(unmapped_terms)}"
         )
 
+    full_text_raw = "\n".join(sc.get("narration", "") for sc in scenes)
+    slop = analyze_anti_slop_and_prosody(scenes, full_text_raw)
+
+    # Anti-AI-Slop hard checks
+    if len(slop["cliche_hits"]) >= 2:
+        errors.append(
+            f"AI-Slop detected ({len(slop['cliche_hits'])} văn mẫu AI): {', '.join(slop['cliche_hits'])}. "
+            "Viết lại theo ngôn ngữ nói tự nhiên của người thật trước khi render!"
+        )
+    elif len(slop["cliche_hits"]) == 1:
+        warnings.append(
+            f"AI-Slop cliché detected: '{slop['cliche_hits'][0]}'. Hãy đổi sang câu nói tự nhiên, đi thẳng vào vấn đề."
+        )
+    if slop["run_on_clauses"]:
+        bad = ", ".join(f"{sid} ({wc} từ)" for sid, wc in slop["run_on_clauses"][:3])
+        warnings.append(
+            f"Câu quá dài không ngắt nhịp ({bad}) — AI sẽ đọc đều đều! Hãy tách câu ngắn 6–14 từ kèm dấu phẩy/chấm."
+        )
+    if slop["short_punch_count"] < 2:
+        warnings.append(
+            "Thiếu câu ngắn đấm nhịp (2–10 từ) — dễ tạo cảm giác văn viết AI đều đều. Nên xen kẽ câu ngắn nhấn ý!"
+        )
+    if slop["concrete_count"] < 2:
+        warnings.append(
+            "Thiếu chi tiết cụ thể (con số, thông số, tên nút bấm/chỉ báo) — coi chừng bị chung chung kiểu AI Slop."
+        )
+    if not slop["has_prosody_variation"]:
+        warnings.append(
+            "Thiếu cấu hình nhấn giọng chống đều đều (`delivery.speed` / `delivery.emphasisWords` / `delivery.pauseBeforeMs` / `mood: warning`). "
+            "Hãy thêm ít nhất 2 cảnh đổi nhịp tốc độ hoặc từ nhấn!"
+        )
+
     # --- 100-Point Rubric Scoring (5 x 20 pts) ---
     # 1. Hook & 2s Đầu (0-20)
     first = scenes[0]
@@ -262,33 +386,38 @@ def validate_project(json_path: Path, write_sheet: bool = True) -> int:
     if first.get("callout") or any(pw in first_narr for pw in HOOK_POWER_WORDS):
         s_hook += 5
 
-    # 2. Nhịp Giữ Chân & Pattern Interrupt (0-20)
+    # 2. Nhịp Giữ Chân, Biến Thiên Câu & Điểm Nhấn Giọng Đọc (0-20)
     s_pacing = 0
     if 24.0 <= est_sec <= 44.0:
-        s_pacing += 8
+        s_pacing += 5
     elif 15.0 <= est_sec <= 55.0:
-        s_pacing += 4
-    if len(scenes) >= 4 and long_scenes == 0:
-        s_pacing += 6
+        s_pacing += 2
+    if len(scenes) >= 4 and long_scenes == 0 and not slop["run_on_clauses"]:
+        s_pacing += 5
     elif len(scenes) >= 2:
-        s_pacing += 3
+        s_pacing += 2
     if has_pattern_interrupt:
-        s_pacing += 6
+        s_pacing += 5
+    if slop["has_prosody_variation"] and slop["short_punch_count"] >= 2:
+        s_pacing += 5
+    elif slop["has_prosody_variation"] or slop["short_punch_count"] >= 2:
+        s_pacing += 3
 
-    # 3. Giá Trị Thực Tế & Độ Rõ Ràng (0-20)
+    # 3. Giá Trị Thực Tế & Độ Cụ Thể (Anti-Vague Fluff, 0-20)
     s_value = 0
     if step_badge_count >= 2 or any(
         sc.get("visual", {}).get("kind") == "concept_cards" for sc in scenes
     ):
-        s_value += 8
-    elif step_badge_count >= 1:
-        s_value += 4
-    if len(visual_kinds_used) >= 2 or len(scenes) >= 4:
         s_value += 6
-    elif len(visual_kinds_used) == 1:
+    elif step_badge_count >= 1:
         s_value += 3
+    if len(visual_kinds_used) >= 2 or len(scenes) >= 4:
+        s_value += 5
+    elif len(visual_kinds_used) == 1:
+        s_value += 2
     hl_ratio = scenes_with_good_hl / max(1, len(scenes))
-    s_value += int(round(hl_ratio * 6))
+    s_value += int(round(hl_ratio * 5))
+    s_value += 4 if slop["concrete_count"] >= 3 else (2 if slop["concrete_count"] >= 1 else 0)
 
     # 4. CTA & Vòng Lặp Mở Open Loop (0-20)
     s_cta = 0
@@ -299,20 +428,24 @@ def validate_project(json_path: Path, write_sheet: bool = True) -> int:
         if "@" in end_card_obj.get("ctaText", "") or "@" in project.get("channelHandle", ""):
             s_cta += 6
 
-    # 5. An Toàn Chính Sách TikTok & Kỹ Thuật TTS (0-20)
+    # 5. An Toàn Chính Sách, TTS & Chống AI Slop (0-20)
     s_safety = 0
     if not risky_hits:
-        s_safety += 10
+        s_safety += 6
     if (not is_finance) or has_disclaimer:
-        s_safety += 5
+        s_safety += 4
     if voice_provider == "custom-audio" or not unmapped_terms:
-        s_safety += 5
+        s_safety += 4
     elif len(unmapped_terms) <= 2:
-        s_safety += 3
+        s_safety += 2
+    if len(slop["cliche_hits"]) == 0:
+        s_safety += 6
+    elif len(slop["cliche_hits"]) == 1:
+        s_safety += 2
 
     total_score = s_hook + s_pacing + s_value + s_cta + s_safety
     grade = (
-        "XUẤT SẮC (Sẵn sàng đăng)"
+        "XUẤT SẮC (Sẵn sàng đăng — Không AI Slop)"
         if total_score >= 90 and not errors
         else "ĐẠT CHUẨN (Sẵn sàng sản xuất)"
         if total_score >= 80 and not errors
@@ -322,13 +455,20 @@ def validate_project(json_path: Path, write_sheet: bool = True) -> int:
     print(f"=== Script QC & 100-Point Scorecard: {json_path.name} ===")
     print(f"Scenes: {len(scenes)} | Words: {total_words} | Est. duration: ~{est_sec}s | Voice: {voice_provider}")
     print("")
-    print(f"  1. Hook & 2 giây đầu                 : {s_hook:>2}/20")
-    print(f"  2. Nhịp giữ chân & Pattern Interrupt : {s_pacing:>2}/20")
-    print(f"  3. Giá trị thực tế & Độ rõ ràng      : {s_value:>2}/20")
-    print(f"  4. CTA & Vòng lặp mở (Open Loop)     : {s_cta:>2}/20")
-    print(f"  5. An toàn chính sách & Kỹ thuật TTS : {s_safety:>2}/20")
-    print("  ---------------------------------------------")
-    print(f"  TỔNG ĐIỂM                            : {total_score:>2}/100  → {grade}")
+    print(f"  1. Hook & 2 giây đầu                      : {s_hook:>2}/20")
+    print(f"  2. Nhịp giữ chân & Điểm nhấn chống đều đều: {s_pacing:>2}/20")
+    print(f"  3. Giá trị thực tế & Độ cụ thể            : {s_value:>2}/20")
+    print(f"  4. CTA & Vòng lặp mở (Open Loop)          : {s_cta:>2}/20")
+    print(f"  5. An toàn chính sách, TTS & Chống AI Slop: {s_safety:>2}/20")
+    print("  --------------------------------------------------")
+    print(f"  TỔNG ĐIỂM                                 : {total_score:>2}/100  → {grade}")
+
+    print("\n[ANTI-AI-SLOP & VOICE EMPHASIS REPORT]")
+    print(f"  • Văn mẫu AI phát hiện  : {len(slop['cliche_hits'])} ({'SẠCH ✓' if not slop['cliche_hits'] else ', '.join(slop['cliche_hits'])})")
+    print(f"  • Nhịp câu đấm ngắn     : {slop['short_punch_count']}/{slop['sentence_count']} câu ngắn (2–10 từ) | Câu dài quá hơi: {len(slop['run_on_clauses'])}")
+    print(f"  • Chi tiết/thông số thật: {slop['concrete_count']} điểm cụ thể")
+    prosody_desc = f"tốc độ={slop['speeds'] or 'mặc định'}, nhấn={slop['emphasis_scenes']} cảnh, ngắt hơi={slop['pause_scenes']} cảnh"
+    print(f"  • Điểm nhấn giọng đọc   : {'CÓ BIẾN THIÊN ✓' if slop['has_prosody_variation'] else 'CÒN ĐỀU ĐỀU !'} ({prosody_desc})")
 
     if errors:
         print("\n[ERRORS — Bắt buộc sửa trước khi render]")
